@@ -6,7 +6,6 @@ import os
 import pytest
 
 from open_data_products.persistence import StorageError, StorageProfile, StoreManager
-from open_data_products.persistence.legacy import purge_legacy_import
 from open_data_products_semantics.cache import OfflineCacheMiss
 from open_data_products_semantics.sqlite_cache import SQLiteVocabularyCache
 from open_data_products.integrations.config import ConnectionProfile
@@ -43,6 +42,8 @@ def lookup(
 
 
 def stage(manager, response):
+    if manager.status()["schema_version"] != 2:
+        pytest.skip("Only schema v2 supports quarantined imports")
     fingerprint = "a" * 64
     with manager.open() as s:
         s._conn.execute(
@@ -163,9 +164,21 @@ def test_scopes_modes_and_clear(tmp_path, monkeypatch):
     assert b"secret-two" not in m.profile.path.read_bytes()
 
 
+def test_vocabulary_entries_share_the_workspace_cache_limit(tmp_path):
+    m = manager(tmp_path, max_cache_entries=1)
+    cache = SQLiteVocabularyCache(m)
+    assert lookup(cache, term="rain")["cache"]["source"] == "service"
+    assert lookup(cache, term="rain")["cache"]["source"] == "cache"
+    assert lookup(cache, term="wind")["cache"]["source"] == "service"
+    with pytest.raises(OfflineCacheMiss, match="miss"):
+        lookup(SQLiteVocabularyCache(m, mode="offline"), term="rain")
+
+
 def test_quarantine_counts_toward_active_quota_and_can_be_purged(tmp_path):
     m = manager(tmp_path, max_cache_entries=2)
     fingerprint = stage(m, {"candidates": []})
+    from open_data_products.persistence.legacy import purge_legacy_import
+
     with m.open() as session:
         session.cache.put("other", "one", {"a": 1}, 60)
         session.cache.put("other", "two", {"a": 2}, 60)
