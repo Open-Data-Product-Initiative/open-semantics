@@ -46,6 +46,7 @@
         "exact",
         "normalized-levenshtein",
         "jaro-winkler",
+        "mixed",
         "jaccard"
       ]
     },

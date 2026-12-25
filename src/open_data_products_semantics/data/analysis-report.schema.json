@@ -8,7 +8,9 @@
     "service",
     "fields"
   ],
+  "$defs": {"methodScores": {"type": "object", "required": ["exact", "normalized-levenshtein", "jaro-winkler", "jaccard"], "propertyNames": {"enum": ["exact", "normalized-levenshtein", "jaro-winkler", "jaccard"]}, "additionalProperties": {"type": ["integer", "null"], "minimum": 0, "maximum": 100}}, "winningMethod": {"enum": ["exact", "normalized-levenshtein", "jaro-winkler", "jaccard", null]}},
   "properties": {
+    "scoring_threshold": {"type":"integer","minimum":0,"maximum":100},
     "report_version": {
       "const": "1.0"
     },
@@ -18,7 +20,7 @@
     "scope": {
       "const": "observed_sample_only"
     },
-    "confidence_method": {"type": "string", "enum": ["exact", "normalized-levenshtein", "jaro-winkler", "jaccard"]},
+    "confidence_method": {"type": "string", "enum": ["exact", "normalized-levenshtein", "jaro-winkler", "jaccard", "mixed"]},
     "service": {
       "type": "string"
     },
@@ -135,8 +137,10 @@
                       "const": "0-100"
                     },
                     "method": {
-                      "enum": ["normalized-label-sequence-matcher-v1", "normalized-levenshtein-similarity-v1", "normalized-exact-label-v1", "jaro-winkler-similarity-v1", "token-jaccard-similarity-v1"]
+                      "enum": ["normalized-label-sequence-matcher-v1", "normalized-levenshtein-similarity-v1", "normalized-exact-label-v1", "jaro-winkler-similarity-v1", "token-jaccard-similarity-v1", "mixed-label-similarity-v1"]
                     },
+                    "method_scores": {"$ref": "#/$defs/methodScores"},
+                    "winning_method": {"$ref": "#/$defs/winningMethod"},
                     "semantic_confidence": {
                       "type": "null"
                     },

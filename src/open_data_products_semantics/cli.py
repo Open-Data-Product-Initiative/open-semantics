@@ -528,7 +528,11 @@ def _run(args, endpoint=None):
                     raise ValueError(
                         "--derived-context requires --llm and cannot be combined with --context"
                     )
-            professional_method = args.match_method in ("jaro-winkler", "jaccard")
+            professional_method = args.match_method in (
+                "jaro-winkler",
+                "jaccard",
+                "mixed",
+            )
             use_llm = args.semantics_action == "analyze" and args.llm
             if professional_method:
                 _professional_scorer(args.match_method, fresh=True)
@@ -590,9 +594,18 @@ def _run(args, endpoint=None):
                         ),
                     )
 
+            threshold = getattr(profile, "scoring_threshold", 90)
             if args.semantics_action == "search":
                 try:
                     result = broad(args.term, endpoint)
+                    if args.match_method == "mixed":
+                        from .core import _mixed_policy
+
+                        result["scoring_threshold"] = threshold
+                        result["automatic_match"] = _mixed_policy().select(
+                            {"query": args.term, "candidates": result["candidates"]},
+                            threshold,
+                        )
                 except OfflineCacheMiss as exc:
                     result = {
                         "operation": "search",
@@ -814,6 +827,7 @@ def _run(args, endpoint=None):
                         match_method=args.match_method,
                         initial_exact_prefetch=exact_many,
                         parallel_workers=cache.rest_workers,
+                        scoring_threshold=threshold,
                     )
                     result["exact_service"] = sparql_profile.base_url
                     result["exact_language"] = args.language
@@ -826,6 +840,7 @@ def _run(args, endpoint=None):
                         search_time_limit=search_time_limit,
                         match_method=args.match_method,
                         _parallel_workers=cache.rest_workers if cache else 1,
+                        scoring_threshold=threshold,
                     )
                 if context_omitted:
                     result["partial"] = True

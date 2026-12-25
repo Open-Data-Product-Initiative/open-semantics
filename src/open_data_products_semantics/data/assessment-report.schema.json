@@ -275,6 +275,11 @@
     "confidenceNormalization": {
       "type": "string",
       "minLength": 1
+    },
+    "scoringThreshold": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
     }
   },
   "$defs": {
@@ -587,6 +592,12 @@
           "items": {
             "type": "object"
           }
+        },
+        "methodScores": {
+          "$ref": "#/$defs/methodScores"
+        },
+        "winningMethod": {
+          "$ref": "#/$defs/winningMethod"
         }
       }
     },
@@ -614,6 +625,20 @@
             "integer",
             "null"
           ],
+          "minimum": 0,
+          "maximum": 100
+        },
+        "selectionMethod": {
+          "enum": [
+            "exact",
+            "normalized-levenshtein",
+            "jaro-winkler",
+            "jaccard",
+            "llm"
+          ]
+        },
+        "selectionScore": {
+          "type": "integer",
           "minimum": 0,
           "maximum": 100
         }
@@ -1202,6 +1227,40 @@
           "type": "boolean"
         }
       }
+    },
+    "methodScores": {
+      "type": "object",
+      "required": [
+        "exact",
+        "normalized-levenshtein",
+        "jaro-winkler",
+        "jaccard"
+      ],
+      "propertyNames": {
+        "enum": [
+          "exact",
+          "normalized-levenshtein",
+          "jaro-winkler",
+          "jaccard"
+        ]
+      },
+      "additionalProperties": {
+        "type": [
+          "integer",
+          "null"
+        ],
+        "minimum": 0,
+        "maximum": 100
+      }
+    },
+    "winningMethod": {
+      "enum": [
+        "exact",
+        "normalized-levenshtein",
+        "jaro-winkler",
+        "jaccard",
+        null
+      ]
     }
   }
 }

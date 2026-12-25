@@ -1,5 +1,6 @@
 """Plugin-owned Semantics connection validation and workspace configuration."""
 
+from dataclasses import dataclass
 import re
 from pathlib import Path
 from typing import Optional
@@ -14,6 +15,11 @@ from open_data_products.configuration import (
     read_configuration_file,
     parse_configuration_mapping,
 )
+
+
+@dataclass(frozen=True)
+class _SemanticsProfile(ConnectionProfile):
+    scoring_threshold: int = 90
 
 
 def _object(value, keys, label):
@@ -51,9 +57,15 @@ def validate_profile(name, raw):
             "sparql_url",
             "sparql_auth",
             "search_time_limit_seconds",
+            "scoring_threshold",
         },
         "connection",
     )
+    threshold = raw.get("scoring_threshold", 90)
+    if type(threshold) is not int or not 0 <= threshold <= 100:
+        raise ConfigurationError(
+            "scoring_threshold must be an integer between 0 and 100"
+        )
     search_time_limit = raw.get("search_time_limit_seconds")
     if search_time_limit is not None and (
         type(search_time_limit) is not int or search_time_limit <= 0
@@ -231,7 +243,7 @@ def validate_profile(name, raw):
                 for v in (sparql_service, sparql_account)
             ):
                 raise ConfigurationError("Invalid SPARQL Keychain reference")
-    return ConnectionProfile(
+    return _SemanticsProfile(
         name,
         raw["platform"],
         normalized,
@@ -244,6 +256,7 @@ def validate_profile(name, raw):
         source,
         service,
         account,
+        scoring_threshold=threshold,
         sparql_url=sparql_url,
         sparql_token_source=sparql_source,
         sparql_token_env=sparql_env,

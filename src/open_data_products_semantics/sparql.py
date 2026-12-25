@@ -164,7 +164,7 @@ def _search_exact_batch_once(
 
 def search_exact(term, profile, language="en", match_method="normalized-levenshtein"):
     """Query an exact label with one retry for service errors."""
-    if match_method in ("jaro-winkler", "jaccard"):
+    if match_method in ("jaro-winkler", "jaccard", "mixed"):
         _professional_scorer(match_method)
     return retry_once(
         lambda: _search_exact_once(term, profile, language, match_method),
@@ -177,7 +177,7 @@ def search_exact_batch(
     terms, profile, language="en", match_method="normalized-levenshtein"
 ):
     """Query exact labels together with one retry for service errors."""
-    if match_method in ("jaro-winkler", "jaccard"):
+    if match_method in ("jaro-winkler", "jaccard", "mixed"):
         _professional_scorer(match_method)
     return retry_once(
         lambda: _search_exact_batch_once(terms, profile, language, match_method),

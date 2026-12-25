@@ -81,7 +81,13 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
-CONFIDENCE_METHODS = ("exact", "normalized-levenshtein", "jaro-winkler", "jaccard")
+CONFIDENCE_METHODS = (
+    "exact",
+    "normalized-levenshtein",
+    "jaro-winkler",
+    "jaccard",
+    "mixed",
+)
 
 
 def _professional_scorer(method, fresh=False):
@@ -99,6 +105,13 @@ def _professional_scorer(method, fresh=False):
     if fresh:
         professional_semantics.clear_authorization()
     return professional_semantics.get_scorer(method)
+
+
+def _mixed_policy():
+    _professional_scorer("mixed")
+    from professional_semantics import mixed
+
+    return mixed
 
 
 def _professional_workflow(fresh=False):
@@ -122,6 +135,9 @@ def _professional_workflow(fresh=False):
 
 def _match_assessment(term, evidence, method="normalized-levenshtein"):
     """Measure label similarity without claiming semantic confidence."""
+
+    if method == "mixed":
+        return _mixed_policy().assess(term, evidence)
 
     def normalize(value):
         return " ".join(unicodedata.normalize("NFKC", value).casefold().split())
@@ -189,7 +205,7 @@ def _search_concepts_once(
         raise ValueError("Candidate limit must be between 1 and 50")
     if match_method not in CONFIDENCE_METHODS:
         raise ValueError("Unsupported label matching method")
-    if match_method in ("jaro-winkler", "jaccard"):
+    if match_method in ("jaro-winkler", "jaccard", "mixed"):
         _professional_scorer(match_method)
     parsed = urllib.parse.urlsplit(endpoint)
     if (
@@ -365,12 +381,17 @@ def analyze_payload(
     match_method="normalized-levenshtein",
     _prefetch=None,
     _parallel_workers=1,
+    scoring_threshold=90,
 ):
     """Analyze observed JSON fields without transmitting example values or paths."""
     if match_method not in CONFIDENCE_METHODS:
         raise ValueError("Unsupported label matching method")
-    if match_method in ("jaro-winkler", "jaccard"):
+    if match_method in ("jaro-winkler", "jaccard", "mixed"):
         _professional_scorer(match_method)
+    if match_method == "mixed" and (
+        type(scoring_threshold) is not int or not 0 <= scoring_threshold <= 100
+    ):
+        raise ValueError("scoring_threshold must be an integer between 0 and 100")
     if not isinstance(payload, (dict, list)):
         raise ValueError("Payload root must be an object or array")
     if search_time_limit is not None and (
@@ -576,11 +597,20 @@ def analyze_payload(
         status: sum(f["status"] == status for f in fields.values())
         for status in ("needs_review", "no_candidates", "not_searched", "search_failed")
     }
+    mixed_metadata = {}
+    if match_method == "mixed":
+        policy = _mixed_policy()
+        for field in fields.values():
+            field["automatic_match"] = policy.select(field, scoring_threshold)
+        mixed_metadata["scoring_threshold"] = scoring_threshold
+    from . import __version__
+
     return {
+        **mixed_metadata,
         "report_version": "1.0",
         "operation": "analyze",
         "confidence_method": match_method,
-        "plugin_version": "0.1.2.dev0",
+        "plugin_version": __version__,
         "timestamp": _now(),
         "scope": "observed_sample_only",
         "service": endpoint.rstrip("/"),
@@ -648,6 +678,7 @@ def analyze_two_stage(
     match_method="normalized-levenshtein",
     initial_exact_prefetch=None,
     parallel_workers=1,
+    scoring_threshold=90,
 ):
     """Search exact labels before fallback, then assess only ambiguous fields."""
     workflow = _professional_workflow() if review or suggest else None
@@ -745,6 +776,7 @@ def analyze_two_stage(
         match_method=match_method,
         _prefetch=prefetch_initial if initial_exact_prefetch else None,
         _parallel_workers=parallel_workers,
+        scoring_threshold=scoring_threshold,
     )
     initial[0] = False
     has_context = bool(context and context.strip())
@@ -779,7 +811,10 @@ def analyze_two_stage(
             )
             if limitation not in report["limitations"]:
                 report["limitations"].append(limitation)
-        if field["status"] == "needs_review" and (
+        if match_method == "mixed":
+            if field["status"] == "needs_review" and field["automatic_match"] is None:
+                pending.append(field)
+        elif field["status"] == "needs_review" and (
             has_context
             or stage["search_stage"] == "broad"
             or len(field["candidates"]) != 1
@@ -800,6 +835,10 @@ def analyze_two_stage(
             record_trace,
             prepare_exact=prepare_exact,
         )
+    if match_method == "mixed" and (review or suggest):
+        policy = _mixed_policy()
+        for field in report["fields"]:
+            field["automatic_match"] = policy.select(field, scoring_threshold)
     report["workflow"] = "exact_then_broad"
     report["llm_requested"] = bool(review)
     return report
@@ -1188,6 +1227,17 @@ def _semantic_document(report, decisions=None, generated_at=None, payload_schema
     if automatic:
         entries = []
         for path, field in by_path.items():
+            if confidence_method == "mixed":
+                selected = _mixed_policy().select(field, report["scoring_threshold"])
+                if selected:
+                    entries.append(
+                        {
+                            "structural_path": path,
+                            "decision": "accept",
+                            "uri": selected["candidate_uri"],
+                        }
+                    )
+                continue
             candidates = field.get("candidates", [])
             llm = field.get("llm_assessment") or {}
             uri = llm.get("candidate_uri") if llm.get("status") == "suggested" else None
@@ -1375,7 +1425,9 @@ def export_semantics(
         raise ValueError("Field meanings require application/json")
     content = field_meanings(artifact, report) if json_layout == "fields" else artifact
     serialized = serialize_semantics(content, format) if inline else None
-    snippet = _semantic_snippet(artifact, artifact_reference, inline, format, serialized)
+    snippet = _semantic_snippet(
+        artifact, artifact_reference, inline, format, serialized
+    )
     semantics = snippet["product"]["semantics"]
     _add_vocabulary_sources(semantics, report, semantics["payloads"]["default"])
     return content, snippet

@@ -34,10 +34,10 @@ Try `barley` for a second match or `unknown` for an empty candidate list. The ex
 
 ## Connect a vocabulary
 
-For the full SDK command workflow, the integration tests use SDK revision `493ab93dc4811966847cec1733a8b45c9f8dafa6`. Install that revision and the extension together in a fresh environment. From this repository's root:
+For the full SDK command workflow, the integration tests use SDK revision `0fdee7e5fe307248a2114b9d0d8c6e7d34f0022a`. Install that revision and the extension together in a fresh environment. From this repository's root:
 
 ```sh
-python -m pip install "open-data-products @ git+https://github.com/Open-Data-Product-Initiative/odp-agent-sdk.git@493ab93dc4811966847cec1733a8b45c9f8dafa6" .
+python -m pip install "open-data-products @ git+https://github.com/Open-Data-Product-Initiative/odp-agent-sdk.git@0fdee7e5fe307248a2114b9d0d8c6e7d34f0022a" .
 open-data-products storage init --workspace . --journal-mode delete
 open-data-products semantics config setup --cache-workspace .
 open-data-products semantics search --term wheat --json

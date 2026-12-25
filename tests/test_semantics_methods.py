@@ -101,7 +101,7 @@ def test_profile_report_and_llm_search_use_original_field_name(method, monkeypat
     assert field["candidates"][0]["scores"][0]["value"] == 100
 
 
-def test_cli_accepts_four_methods():
+def test_cli_accepts_open_and_professional_methods():
     from open_data_products._semantics_cli import _METHODS
 
     assert set(_METHODS) == {
@@ -109,6 +109,7 @@ def test_cli_accepts_four_methods():
         "normalized-levenshtein",
         "jaro-winkler",
         "jaccard",
+        "mixed",
     }
 
 

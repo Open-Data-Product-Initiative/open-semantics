@@ -345,6 +345,13 @@ def build_assessment(
                 "confidence": mapping["confidence"],
             }
         elif (
+            "automatic_match" in f
+            and state == "complete"
+            and llm.get("status") != "failed"
+            and (f.get("llm_query_suggestions") or {}).get("status") != "failed"
+        ):
+            decision = {"status": "unresolved"}
+        elif (
             state in ("partial", "failed", "notSearched")
             or llm.get("status") == "failed"
             or (f.get("llm_query_suggestions") or {}).get("status") == "failed"
@@ -357,6 +364,14 @@ def build_assessment(
             decision = {"status": "notEvaluated"}
         else:
             decision = {"status": "unresolved"}
+        selection = f.get("automatic_match")
+        if (
+            mapping
+            and selection
+            and mapping["concept_uri"] == selection["candidate_uri"]
+        ):
+            decision["selectionMethod"] = selection["method"]
+            decision["selectionScore"] = selection["score"]
         candidates = []
         for c in f["candidates"]:
             evidence = c.get("evidence") or []
@@ -367,6 +382,10 @@ def build_assessment(
                     query, evidence, artifact["confidenceMethod"]
                 )["label_similarity"],
             }
+            assessment = c.get("match_assessment") or {}
+            if "method_scores" in assessment:
+                item["methodScores"] = assessment["method_scores"]
+                item["winningMethod"] = assessment["winning_method"]
             if evidence:
                 for key in ("label", "definition"):
                     if evidence[0].get(key):
@@ -605,6 +624,8 @@ def build_assessment(
         "fields": final_fields,
         "metrics": metrics,
     }
+    if "scoring_threshold" in report:
+        result["scoringThreshold"] = report["scoring_threshold"]
     schema = json.loads(
         (Path(__file__).parent / "data" / "assessment-report.schema.json").read_text(
             encoding="utf-8"
