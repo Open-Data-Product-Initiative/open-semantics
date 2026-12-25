@@ -28,7 +28,6 @@ from .core import (
     _professional_workflow,
 )
 from .cache import CredentialSnapshot, OfflineCacheMiss
-from open_data_products.persistence import StorageError
 from open_data_products.integrations.config import IntegrationError
 
 API_VERSION = 1
@@ -357,8 +356,20 @@ def _vocabulary_cache(args, mode="normal"):
     )
 
 
-def run(args):
+def run(args, *, endpoint=None):
     """Execute one semantics operation and return a process status."""
+    if endpoint is not None:
+        return _run(args, endpoint)
+    from open_data_products.persistence import StorageError
+
+    try:
+        return _run(args)
+    except StorageError as exc:
+        print("semantics: " + str(exc), file=sys.stderr)
+        return 1
+
+
+def _run(args, endpoint=None):
     try:
         if args.semantics_action == "config":
             if args.config_action == "setup":
@@ -476,7 +487,7 @@ def run(args):
                 create_generation_client,
                 resolve_generation_settings,
             )
-            from .context import build_context
+            from .context import _build_context
 
             output = Path(args.output).resolve()
             if output.exists():
@@ -484,7 +495,7 @@ def run(args):
             _load_env_file(_default_env_file(None))
             _professional_workflow(fresh=True)
             settings = resolve_generation_settings(config_path=args.llm_config)
-            artifact = build_context(
+            artifact = _build_context(
                 args.source_dir, create_generation_client(settings), settings.model
             )
             _write(output, json.dumps(artifact, indent=2, ensure_ascii=False) + "\n")
@@ -523,52 +534,61 @@ def run(args):
                 _professional_scorer(args.match_method, fresh=True)
             if use_llm:
                 _professional_workflow(fresh=not professional_method)
-            from open_data_products._guided_handoff import (
-                _default_env_file,
-                _load_env_file,
-            )
-
-            _load_env_file(_default_env_file(None))
-            from open_data_products.plugins import open_workspace
-            from .connections import select_profile
-
-            workspace = open_workspace(
-                getattr(args, "cache_workspace", "."),
-                connections_file=Path(args.config).expanduser().resolve(),
-            )
-            profile = select_profile(
-                workspace, args.config, args.connection, legacy_default="semantics"
-            )
-            endpoint = profile.base_url
-            mode = (
-                "bypass"
-                if getattr(args, "no_cache", False)
-                else (
-                    "refresh"
-                    if getattr(args, "refresh", False)
-                    else "offline" if getattr(args, "offline", False) else "normal"
-                )
-            )
-            cache = _vocabulary_cache(args, mode)
             language = getattr(args, "language", "en")
-            if args.semantics_action == "analyze" and mode == "offline" and args.llm:
-                raise ValueError("--offline cannot be combined with --llm")
-
-            def broad(term, base_url):
-                search_profile = CredentialSnapshot(profile)
-                return cache.search(
-                    term,
-                    search_profile,
-                    language,
-                    args.match_method,
-                    "broad",
-                    lambda: search_concepts(
-                        term,
-                        base_url,
-                        profile=search_profile,
-                        match_method=args.match_method,
-                    ),
+            profile = None
+            cache = None
+            if endpoint is not None:
+                broad = search_concepts
+            else:
+                from open_data_products._guided_handoff import (
+                    _default_env_file,
+                    _load_env_file,
                 )
+
+                _load_env_file(_default_env_file(None))
+                from open_data_products.plugins import open_workspace
+                from .connections import select_profile
+
+                workspace = open_workspace(
+                    getattr(args, "cache_workspace", "."),
+                    connections_file=Path(args.config).expanduser().resolve(),
+                )
+                profile = select_profile(
+                    workspace, args.config, args.connection, legacy_default="semantics"
+                )
+                endpoint = profile.base_url
+                mode = (
+                    "bypass"
+                    if getattr(args, "no_cache", False)
+                    else (
+                        "refresh"
+                        if getattr(args, "refresh", False)
+                        else "offline" if getattr(args, "offline", False) else "normal"
+                    )
+                )
+                cache = _vocabulary_cache(args, mode)
+                if (
+                    args.semantics_action == "analyze"
+                    and mode == "offline"
+                    and args.llm
+                ):
+                    raise ValueError("--offline cannot be combined with --llm")
+
+                def broad(term, base_url):
+                    search_profile = CredentialSnapshot(profile)
+                    return cache.search(
+                        term,
+                        search_profile,
+                        language,
+                        args.match_method,
+                        "broad",
+                        lambda: search_concepts(
+                            term,
+                            base_url,
+                            profile=search_profile,
+                            match_method=args.match_method,
+                        ),
+                    )
 
             if args.semantics_action == "search":
                 try:
@@ -692,7 +712,7 @@ def run(args):
                         profile, "search_time_limit_seconds", 60
                     )
                 model_used = []
-                if profile.sparql_url:
+                if profile is not None and profile.sparql_url:
                     from .sparql import search_exact, search_exact_batch
 
                     sparql_profile = replace(
@@ -805,7 +825,7 @@ def run(args):
                         record_trace=True,
                         search_time_limit=search_time_limit,
                         match_method=args.match_method,
-                        _parallel_workers=cache.rest_workers,
+                        _parallel_workers=cache.rest_workers if cache else 1,
                     )
                 if context_omitted:
                     result["partial"] = True
@@ -891,13 +911,13 @@ def run(args):
                             Path(args.odps_output).unlink(missing_ok=True)
                         assessment_file.unlink(missing_ok=True)
                         raise
-                if cache.warnings:
+                if cache and cache.warnings:
                     for warning in cache.warnings:
                         print("semantics: " + warning, file=sys.stderr)
                 if args.json:
                     print(report_text, end="")
                 return 1 if result.get("partial") else 0
-            if cache.warnings:
+            if cache and cache.warnings:
                 result["cache_warnings"] = cache.warnings
             output = json.dumps(result, indent=2, ensure_ascii=False) + "\n"
             if args.output:
@@ -935,7 +955,6 @@ def run(args):
         KeyError,
         TypeError,
         IntegrationError,
-        StorageError,
     ) as exc:
         print("semantics: " + str(exc), file=sys.stderr)
         return 1

@@ -2,6 +2,19 @@
 
 Open Semantics is the open-source vocabulary extension for the [Open Data Products SDK](https://github.com/Open-Data-Product-Initiative/odp-agent-sdk). It finds candidate concepts for JSON fields, supports exact and normalized Levenshtein matching, and exports reviewed mappings. A label match is evidence for a candidate. The application or reviewer decides whether the concept fits the field.
 
+## Annotate your product
+
+With Python 3.12+ and a configured vocabulary, an agent can pass two files:
+
+```sh
+python -m open_data_products_semantics --product product.yaml --payload sample.json
+```
+
+The command writes an annotated copy beside the product and prints its JSON
+assessment. See the [automation guide](docs/usage.md#annotate-a-product-from-an-agent-or-pipeline)
+for one-time vocabulary configuration, output files and exit statuses.
+Supporting documents and use cases are features of Professional Semantics.
+
 ## Try a field
 
 With Python 3.12 or newer, install Open Semantics and run the local example:

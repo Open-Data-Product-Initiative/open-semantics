@@ -1740,7 +1740,7 @@ def test_derived_source_context_is_used_in_analysis(tmp_path, monkeypatch, condi
     from types import SimpleNamespace
     from open_data_products import generation
     from open_data_products_semantics import sparql
-    from open_data_products_semantics.context import build_context
+    from open_data_products_semantics.context import _build_context as build_context
 
     monkeypatch.chdir(tmp_path)
     Path("connections.yaml").write_text(

@@ -7,7 +7,10 @@ from types import SimpleNamespace
 import pytest
 
 from open_data_products.cli import main
-from open_data_products_semantics.context import build_context, render_context
+from open_data_products_semantics.context import (
+    _build_context as build_context,
+    render_context,
+)
 
 
 def _response():

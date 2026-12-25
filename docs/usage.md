@@ -1,15 +1,49 @@
-# Semantics extension
+# Open Semantics guide
 
-The separately installed Semantics extension searches a vocabulary service,
-analyzes attributes observed in a JSON example and exports generated mappings
-with an ODPS 4.3 **development** snippet. The SDK command bridge does not
-install or load the extension automatically. From a checkout containing the
-extension, install it in the same Python environment as the SDK:
+## Annotate a product from an agent or pipeline
+
+Install `open-data-products-semantics>=0.1.3` with Python 3.12 or later.
+Supply an ODPS 4.3 development product (YAML or JSON) and a representative JSON
+payload. Run from your configured workspace, or configure a vocabulary URL
+in the job environment as described below.
 
 ```sh
-python -m pip install .
-open-data-products config extensions list
+python -m open_data_products_semantics --product product.yaml --payload sample.json
 ```
+
+The command takes exactly those two paths, reads no stdin, and prints the JSON
+assessment to stdout. Field names from the payload become vocabulary queries.
+Payload values and the product document stay local. Use cases, glossaries and
+other supporting documents belong to [Professional Semantics](https://github.com/Maysano/professional-semantics).
+
+**Vocabulary setup** is separate from each product run. With the public SDK
+0.9.0, set `OPEN_SEMANTICS_VOCABULARY_URL` once in the runner environment to
+the HTTPS base URL of your vocabulary API (the extension appends `/search`).
+This selects anonymous REST lookup without persistent caching. For example,
+for the public Skosmos service:
+
+```sh
+export OPEN_SEMANTICS_VOCABULARY_URL=https://skosmosapi-git-skosmos.2.rahtiapp.fi
+```
+
+With the workspace-capable SDK, leave that variable unset to use your existing
+Semantics connection, credentials, SPARQL settings and SQLite cache. The
+[SDK setup instructions](../README.md#connect-a-vocabulary) identify the tested
+revision. Choose the vocabulary explicitly before running the job.
+
+For `product.yaml`, the following new files appear alongside the input:
+
+- `product.annotated.yaml` is the updated ODPS product with inline payload semantics.
+- `product.assessment.json` is the same assessment printed to stdout.
+- `product.assessment.semantics.json` contains the detailed mappings and unresolved fields.
+
+A JSON product produces `product.annotated.json`. The original files are
+preserved. Exit status 0 means the analysis completed; it can include fields
+without a matching concept. A partial analysis or failure exits nonzero.
+Partial runs can write diagnostic outputs. Use a fresh copy of the inputs
+for a new run when outputs already exist.
+
+## Configure an SDK workspace
 
 Configure the plugin-owned vocabulary connections:
 
@@ -133,13 +167,12 @@ semantics or a referenced `product.semantics` object are not overwritten.
 Use `--connection NAME` to select a plugin profile and `--config PATH` to select
 the SDK storage configuration file. The same `--config` supplies legacy profiles
 when no plugin-owned connections exist. Both commands contact the configured service. Search sends the term;
-analysis sends normalized attribute names and, with `--llm`, model-suggested
-alternative terms. These terms can themselves be sensitive. Payload values and
+analysis sends normalized attribute names. These terms can themselves be sensitive. Payload values and
 full field paths are not sent to vocabulary services. Reports
 contain local paths within the JSON structure, so handle them as potentially
 sensitive. No values or input document bodies are written to reports.
 
-## Two-stage search and optional LLM assessment
+## Vocabulary matching
 
 Use a SPARQL connection to check exact SKOS `prefLabel` values first. The
 default language is English; choose another language tag with `--language`.
@@ -158,129 +191,10 @@ label is still an automatically generated candidate, not an approved mapping. Th
 exact phase searches preferred labels in the selected language only; a missing
 match in that language does not prove there is no matching concept.
 
-The separately installed and activated [professional Semantics extension](https://github.com/Maysano/professional-semantics) is required for `--llm`. Add `--llm` to assess ambiguous exact results and broad-search results with the
-SDK's configured model. When the caller supplies domain context or product details,
-the model also checks single exact matches against that context. `--llm` also enables an extra search round. For fields
-without candidates, or whose candidates the model
-rejects, it suggests at most two alternative search terms per field.
-The extension searches each alternative against the same configured vocabulary
-service: exact SPARQL first, then broad search if needed. Expansion batches up to
-ten uncached exact terms in each SPARQL request. Each term keeps its own candidate
-limit and cache entry; a failed batch falls back to individual exact searches.
-Identical simultaneous searches within an analysis share an in-flight request.
-Broad searches use the configured REST worker limit (one by default) and reuse the same
-vocabulary cache. The model then
-assesses any newly found candidates. Model-generated terms are search queries,
-not concept identifiers or definitions. The payload snapshot alone is sufficient
-as analysis input: the extension builds bounded model context from observed
-field paths and types, without sending sample values. Optionally supply
-`--context` or a `--product` containing product name, description or value
-proposition to add domain and purpose:
+Use cases, supporting documents and model-assisted assessment belong to
+[Professional Semantics](https://github.com/Maysano/professional-semantics).
 
-```sh
-open-data-products semantics analyze --payload payload.json --llm --output report.json
-
-# Or add a known domain context:
-open-data-products semantics analyze --payload payload.json \
-  --llm \
-  --context "Weather station observations, including wind speed" --output report.json
-```
-
-Without `--llm` the model is never called. With it, the explicit context,
-ambiguous or unmatched field paths, names, types and bounded candidate labels, definitions
-and graph identifiers are sent to the configured provider. Input values and the
-full payload are not sent. Treat context and field paths as potentially
-sensitive; choose an appropriate provider. Requests contain at most ten fields
-and 50 candidates; definitions are bounded. Candidate and context content are
-untrusted. The model classifies suitability and semantic relation separately;
-only a suitable candidate with an equivalent relation can be proposed. A
-related but unsuitable candidate is retained as review evidence, not selected.
-Missing or inconsistent structured responses cannot create a proposal. The
-model gives a reason and an uncalibrated 0–100 estimate for a selected
-candidate; an estimate is not used as an automatic cutoff. This is not a
-measured probability or an approved mapping. A failed or invalid assessment is
-marked failed and makes the report partial; other valid assessments in the same
-response are retained. If the whole response cannot be parsed or the model
-request fails, all fields in that request are marked failed. The resulting mappings can be exported automatically; model estimates and their
-uncalibrated status remain visible. An explicit decisions file is optional. No aggregate ODPS `mappingConfidence`
-is generated from model estimates.
-
-### Build context from documents
-
-Create a reusable, source-backed context before analyzing a payload:
-
-```sh
-open-data-products semantics context \
-  --source-dir ./context-documents \
-  --output derived-context.json
-open-data-products semantics analyze --payload payload.json --llm \
-  --derived-context derived-context.json --output report.json
-```
-
-Put the documents together in the folder, including any documents referenced by
-a graph. The builder discovers supported files recursively, but does not follow
-graph references outside that folder. It reuses
-the SDK source-document extractor, including embedded PDF text where available;
-it does not perform OCR. Unreadable or empty documents fail rather than being
-silently omitted. Source text is sent to the configured model and may contain
-sensitive information. Every supported file in the folder is sent, so keep
-payload files or other private files elsewhere unless that is intended. Hidden
-files are ignored; unsupported formats and symbolic links are recorded in the
-artifact and reported by the CLI. Save generated context outside the input
-folder to avoid treating an earlier output as a source in a later run.
-
-Supported source types include text (`.txt`, `.md`), JSON and YAML, CSV,
-Word (`.docx`), PowerPoint (`.pptx`), Excel (`.xlsx`), email (`.eml`, and
-`.msg` with the optional email extra), and PDFs with extractable embedded text.
-Text-based knowledge graphs (`.jsonld`, `.ttl`, `.nt`, `.nq`, `.trig`, `.rdf`,
-`.owl`) must be UTF-8. Image files and scanned PDFs have no OCR extraction;
-if present, they cause an explicit no-extractable-text error. The SDK's CSV
-extractor includes at most 50 rows, which must be considered when choosing
-source material.
-
-The model is prompted to explain the domain, product purpose, use cases,
-terminology, relationships and uncertainties, distinguish stated information
-from inference, mark missing information as not established, and cite source
-quotations for stated and inferred claims. Missing information can be recorded
-without fabricating a quotation. The builder checks the format and
-that each quotation appears in its cited source, resolving whitespace-only
-differences to an exact source substring. It does not prove the model's
-interpretation. After one correction attempt, any unsupported statements or
-citations are discarded and recorded; analyses using that context are marked
-partial. Review the JSON before reuse. The output contains source paths,
-hashes, quotations and derived statements. It is not a verified knowledge graph.
-At most 20 files, 5 MiB per file and 100,000 extracted characters are accepted;
-the rendered context is limited to 2,200 characters. If the full result is
-longer, the artifact keeps every statement but marks how many were omitted from
-the analysis context; the analysis report records the truncation. The `context` command uses
-the same configured model and professional authorization as `--llm`. Existing
-`--context` and product-metadata handling remain available; `--derived-context`
-requires `--llm` and cannot be combined with `--context`.
-
-The derived text reaches the current candidate assessment and alternative-term
-suggestion workflow; it does not yet change the initial exact or REST searches.
-Each referenced source's text is used only when present in the input folder.
-
-The `llm_context` report field states whether only the payload structure or
-also an explicit/product context was used, how many fields fit in the bounded
-context, and whether it was truncated. Truncation makes the report partial.
-Field names and types alone may not reveal the domain, units or meaning of an
-abbreviation; model suggestions remain proposals and must be verified against
-the vocabulary and actual data product context.
-
-Each field has `needs_review`, `no_candidates`, `search_failed`, or
-`not_searched` status. Each alternative search records its query, status,
-candidate URIs, search stage, retrieval time and available cache metadata.
-If an initially rejected field is reviewed again after expansion, the initial
-assessment is preserved as `initial_llm_assessment` alongside the final one.
-Candidates carry `discovery` entries recording the actual query and whether they
-came from `direct_exact`, `direct_broad`, `llm_suggested_exact` or
-`llm_suggested_broad`. These record the search path, not proof of semantic
-correctness. Each discovery entry preserves its own available match assessment;
-its `label_similarity` compares the candidate label with that entry's query,
-which for an alternative search is not the original field name. A candidate
-can have multiple discovery entries. Failed alternative
-searches and invalid model suggestions make the report partial. Results carry the source graph, label, optional definition,
+Results carry the source graph, label, optional definition,
 match type and score when provided by the service. Scores are service ranking,
 not probabilities or evidence of semantic equivalence. Duplicate concept URIs
 are grouped while retaining graph evidence. Empty containers and truncated
@@ -451,7 +365,7 @@ Analysis produces two separate files. `--output` names the process report;
 the semantic document is written alongside it using a derived name:
 
 ```sh
-open-data-products semantics analyze --payload payload.json --llm --output report.json
+open-data-products semantics analyze --payload payload.json --output report.json
 ```
 
 This writes `report.json` (the assessment report) and `report.semantics.json`
@@ -464,7 +378,7 @@ corresponding file extension.
 To attach both to an ODPS 4.3 development product:
 
 ```sh
-open-data-products semantics analyze --payload payload.json --llm \
+open-data-products semantics analyze --payload payload.json \
   --product product.yaml --odps-output product-with-semantics.yaml \
   --placement external --output report.json
 ```

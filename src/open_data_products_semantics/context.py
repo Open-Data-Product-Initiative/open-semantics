@@ -141,6 +141,14 @@ def _load_sources(directory):
 
 
 def build_context(directory, generate, model):
+    """Build source-document context using an authorized Professional workflow."""
+    from .core import _professional_workflow
+
+    _professional_workflow(fresh=True)
+    return _build_context(directory, generate, model)
+
+
+def _build_context(directory, generate, model):
     """Derive structured context from a folder of documents using a model client.
 
     The client receives all supported document text in the folder. Returned
