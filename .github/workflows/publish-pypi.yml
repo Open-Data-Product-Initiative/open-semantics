@@ -1,0 +1,51 @@
+name: Publish Open Semantics to PyPI
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check release tag
+        run: |
+          python - <<'PY'
+          import os, pathlib, tomllib
+          project = tomllib.loads(pathlib.Path("pyproject.toml").read_text())["project"]
+          assert os.environ["GITHUB_REF_NAME"] == "v" + project["version"]
+          PY
+      - run: python -m pip install build twine
+      - run: python -m build && python -m twine check --strict dist/*
+      - name: Verify the customer install and example with the public SDK
+        run: |
+          python -m venv "$RUNNER_TEMP/customer"
+          "$RUNNER_TEMP/customer/bin/python" -m pip install dist/*.whl
+          "$RUNNER_TEMP/customer/bin/python" -m pip check
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/customer/bin/python" -m open_data_products_semantics.example wheat | python -c 'import json, sys; assert json.load(sys.stdin) == {"field": "/wheat", "candidate_uris": ["https://example.org/crops/wheat"]}'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: distributions
+          path: dist/
+          if-no-files-found: error
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+    environment:
+      name: pypi
+      url: https://pypi.org/project/open-data-products-semantics/
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: distributions
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1

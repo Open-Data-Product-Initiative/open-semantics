@@ -14,6 +14,6 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - name: Install extension with tested SDK
-        run: python -m pip install 'open-data-products @ git+https://github.com/Open-Data-Product-Initiative/odp-agent-sdk.git@a1bc0bbaea4fe47d23722c152e6589eafc1b533e' . pytest
+        run: python -m pip install 'open-data-products @ git+https://github.com/Open-Data-Product-Initiative/odp-agent-sdk.git@493ab93dc4811966847cec1733a8b45c9f8dafa6' . pytest
       - run: python -m pip check
       - run: python -m pytest -q

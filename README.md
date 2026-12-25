@@ -4,10 +4,10 @@ Open Semantics is the open-source vocabulary extension for the [Open Data Produc
 
 ## Try a field
 
-With Python 3.12 or newer, install directly from this public repository and run the local example:
+With Python 3.12 or newer, install Open Semantics and run the local example:
 
 ```sh
-python -m pip install "git+https://github.com/Open-Data-Product-Initiative/open-semantics.git"
+python -m pip install open-data-products-semantics
 python -m open_data_products_semantics.example wheat
 ```
 
@@ -21,15 +21,16 @@ Try `barley` for a second match or `unknown` for an empty candidate list. The ex
 
 ## Connect a vocabulary
 
-For the full SDK command workflow, the integration tests use SDK revision `a1bc0bbaea4fe47d23722c152e6589eafc1b533e`. Install that revision and the extension together in a fresh environment. From this repository's root:
+For the full SDK command workflow, the integration tests use SDK revision `493ab93dc4811966847cec1733a8b45c9f8dafa6`. Install that revision and the extension together in a fresh environment. From this repository's root:
 
 ```sh
-python -m pip install "open-data-products @ git+https://github.com/Open-Data-Product-Initiative/odp-agent-sdk.git@a1bc0bbaea4fe47d23722c152e6589eafc1b533e" .
+python -m pip install "open-data-products @ git+https://github.com/Open-Data-Product-Initiative/odp-agent-sdk.git@493ab93dc4811966847cec1733a8b45c9f8dafa6" .
+open-data-products storage init --workspace . --journal-mode delete
 open-data-products semantics config setup --cache-workspace .
 open-data-products semantics search --term wheat --json
 ```
 
-The last command queries your configured vocabulary service. Results depend on its vocabulary and access policy. See the [usage guide](docs/usage.md) for connection profiles, optional SQLite storage, analysis, export and MCP.
+The SDK initializes a workspace SQLite database for the default vocabulary cache. The local teaching example requires no database initialization. The search command queries your configured vocabulary service. Results depend on its vocabulary and access policy. See the [usage guide](docs/usage.md) for connection profiles, optional SQLite storage, analysis, export and MCP.
 
 ## Use this repository as a vendor example
 
