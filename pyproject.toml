@@ -27,3 +27,13 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.setuptools.data-files]
+"share/open-data-products/open-data-products-semantics/skills/open-semantics-annotate-product" = ["skills/open-semantics-annotate-product/RELEASE-HISTORY.md", "skills/open-semantics-annotate-product/SKILL.md"]
+"share/open-data-products/open-data-products-semantics/skills/open-semantics-audit-coverage" = ["skills/open-semantics-audit-coverage/RELEASE-HISTORY.md", "skills/open-semantics-audit-coverage/SKILL.md"]
+"share/open-data-products/open-data-products-semantics/skills/open-semantics-export-dictionary" = ["skills/open-semantics-export-dictionary/RELEASE-HISTORY.md", "skills/open-semantics-export-dictionary/SKILL.md"]
+"share/open-data-products/open-data-products-semantics/skills/open-semantics-export-rdf" = ["skills/open-semantics-export-rdf/RELEASE-HISTORY.md", "skills/open-semantics-export-rdf/SKILL.md"]
+"share/open-data-products/open-data-products-semantics/skills/open-semantics-find-concepts" = ["skills/open-semantics-find-concepts/RELEASE-HISTORY.md", "skills/open-semantics-find-concepts/SKILL.md"]
+"share/open-data-products/open-data-products-semantics/skills/open-semantics-map-payload" = ["skills/open-semantics-map-payload/RELEASE-HISTORY.md", "skills/open-semantics-map-payload/SKILL.md"]
+"share/open-data-products/open-data-products-semantics/skills/open-semantics-review-mappings" = ["skills/open-semantics-review-mappings/RELEASE-HISTORY.md", "skills/open-semantics-review-mappings/SKILL.md"]
+"share/open-data-products/open-data-products-semantics/skills/open-semantics-setup" = ["skills/open-semantics-setup/RELEASE-HISTORY.md", "skills/open-semantics-setup/SKILL.md"]
