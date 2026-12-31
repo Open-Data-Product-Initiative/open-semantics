@@ -28,6 +28,16 @@ jobs:
           python -m venv "$RUNNER_TEMP/customer"
           "$RUNNER_TEMP/customer/bin/python" -m pip install dist/*.whl
           "$RUNNER_TEMP/customer/bin/python" -m pip check
+          "$RUNNER_TEMP/customer/bin/python" - <<'PYTHON'
+          from pathlib import Path
+          import sysconfig
+          source = Path("skills")
+          installed = Path(sysconfig.get_path("data")) / "share/open-data-products/open-data-products-semantics/skills"
+          expected = {p.relative_to(source) for p in source.glob("*/*.md")}
+          assert expected and {p.relative_to(installed) for p in installed.glob("*/*.md")} == expected
+          for path in expected:
+              assert (installed/path).read_bytes() == (source/path).read_bytes()
+          PYTHON
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/customer/bin/python" -m open_data_products_semantics.example wheat | python -c 'import json, sys; assert json.load(sys.stdin) == {"field": "/wheat", "candidate_uris": ["https://example.org/crops/wheat"]}'
       - name: Verify two-file automation against the installed wheel

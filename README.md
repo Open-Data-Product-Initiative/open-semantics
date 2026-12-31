@@ -70,3 +70,15 @@ Choose a skill for the job. Each folder includes instructions for Codex and Clau
 - [Set up Open Semantics](skills/open-semantics-setup/SKILL.md) — Verify the local analyzer, then configure and test the vocabulary connection needed for a real payload.
 
 From an installation built from this revision, copy the chosen folder from `$VIRTUAL_ENV/share/open-data-products/open-data-products-semantics/skills/` into the project’s `.agents/skills/` for Codex or `.claude/skills/` for Claude Code. Copy the whole folder so the examples and release history travel with it.
+
+With the 0.1.4 wheel installed in an active virtual environment, copy a
+skill into the project where you use your agent. For Codex:
+
+```sh
+mkdir -p .agents/skills
+cp -R "$VIRTUAL_ENV/share/open-data-products/open-data-products-semantics/skills/open-semantics-setup" .agents/skills/
+```
+
+For Claude Code, use `.claude/skills/` as the destination. Start a new agent
+session in the project and ask it to use `open-semantics-setup` to run the
+local wheat example and report the field path and candidate URI.
