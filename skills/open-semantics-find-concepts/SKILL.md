@@ -46,7 +46,15 @@ For each required commercial plugin, check whether the user already has a valid 
 
 ### Task-specific checks
 
-Check Python 3.12+ and `python -m pip show open-data-products open-data-products-semantics`. Install the public runtime with `python -m pip install "open-data-products-semantics>=0.1.3"`. For SDK workspace commands, check the relevant subcommand help. If unavailable, use the [tested SDK installation](https://github.com/Open-Data-Product-Initiative/open-semantics#connect-a-vocabulary) and recheck. For setup diagnostics see [open-semantics-setup](https://github.com/Open-Data-Product-Initiative/open-semantics/tree/main/skills/open-semantics-setup).
+Use the project’s Python 3.12 environment. Check `python -m open_data_products_semantics.example wheat` first. If a dependency is missing, install it with permission:
+
+```sh
+python -m pip install "open-data-products @ git+https://github.com/Open-Data-Product-Initiative/odp-agent-sdk.git@0fdee7e5fe307248a2114b9d0d8c6e7d34f0022a" "open-data-products-semantics @ git+https://github.com/Open-Data-Product-Initiative/open-semantics.git@629efcc548ec58ca9c2cdaabcd1f03b24946a9bc"
+```
+
+Recheck `open-data-products --version`, `python -m pip check`, and `python -m open_data_products_semantics.example wheat` in the same environment before resuming.
+
+For setup diagnostics see [open-semantics-setup](https://github.com/Open-Data-Product-Initiative/open-semantics/tree/main/skills/open-semantics-setup).
 
 ## Steps
 
