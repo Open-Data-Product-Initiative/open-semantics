@@ -55,3 +55,18 @@ The SDK initializes a workspace SQLite database for the default vocabulary cache
 ## Package ownership
 
 The implementation, schemas and tests were extracted from the public SDK at [a1bc0bb](https://github.com/Open-Data-Product-Initiative/odp-agent-sdk/tree/a1bc0bbaea4fe47d23722c152e6589eafc1b533e/plugins/semantics). This repository retains the Python package name, SDK setup entry point and [Apache 2.0 license](LICENSE). The SDK owns its optional command bridge. Professional Semantics is a separate commercial distribution that can add licensed scoring methods and LLM-assisted workflows. Source installation is available independently of a PyPI release.
+
+## Assistant skills
+
+Choose a skill for the job. Each folder includes instructions for Codex and Claude Code.
+
+- [Annotate a product from a sample](skills/open-semantics-annotate-product/SKILL.md) — Generate an annotated ODPS product and field assessment in one unattended two-file run.
+- [Explain semantic assessment coverage](skills/open-semantics-audit-coverage/SKILL.md) — Explain which fields were mapped, left unresolved or never searched in an existing Open Semantics assessment.
+- [Export a field dictionary](skills/open-semantics-export-dictionary/SKILL.md) — Turn an assessment into a reader-facing JSON dictionary of field meanings and vocabulary links.
+- [Export semantic mappings as RDF](skills/open-semantics-export-rdf/SKILL.md) — Serialize a payload mapping as Turtle and deliver an ODPS snippet with a relative reference.
+- [Find vocabulary concepts for a term](skills/open-semantics-find-concepts/SKILL.md) — Look up a field name and inspect the vocabulary labels, URIs and lexical evidence returned for it.
+- [Map fields in a JSON sample](skills/open-semantics-map-payload/SKILL.md) — Assess observed payload fields against a vocabulary without requiring an ODPS product.
+- [Apply explicit mapping decisions](skills/open-semantics-review-mappings/SKILL.md) — Produce a reviewed mapping artifact from a saved assessment and the reviewer’s field-by-field decisions.
+- [Set up Open Semantics](skills/open-semantics-setup/SKILL.md) — Verify the local analyzer, then configure and test the vocabulary connection needed for a real payload.
+
+From an installation built from this revision, copy the chosen folder from `$VIRTUAL_ENV/share/open-data-products/open-data-products-semantics/skills/` into the project’s `.agents/skills/` for Codex or `.claude/skills/` for Claude Code. Copy the whole folder so the examples and release history travel with it.
