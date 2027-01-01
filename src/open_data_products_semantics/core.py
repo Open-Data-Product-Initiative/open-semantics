@@ -1007,7 +1007,7 @@ def serialize_semantics(artifact, format):
     )
 
 
-def _semantic_snippet(artifact, artifact_reference, inline, format, serialized=None):
+def _semantic_snippet(artifact, artifact_reference, inline, format, serialized, *, compact=False):
     """Wrap a validated semantic document in an ODPS semantics snippet."""
     from .assessment import require_format_checker
 
@@ -1023,14 +1023,13 @@ def _semantic_snippet(artifact, artifact_reference, inline, format, serialized=N
         raise ValueError(
             "Artifact reference must be a relative path without a fragment"
         )
+    from .annotation import validate_annotation
+
+    validate_annotation(serialized, format, compact=compact)
     profile = (
         {
             "format": format,
-            "spec": (
-                serialized
-                if serialized is not None
-                else serialize_semantics(artifact, format)
-            ),
+            "spec": serialized,
         }
         if inline
         else {"$ref": artifact_reference}
@@ -1383,9 +1382,9 @@ def _add_vocabulary_sources(semantics, report, artifact):
             endpoint = endpoint.rstrip("/") + "/search"
         else:
             continue
-        match = next((s for s in sources if s.get("apiURL") == endpoint), None)
+        match = next((s for s in sources if s.get("apiURL", s.get("url")) == endpoint), None)
         if match is None:
-            ids = {s["id"] for s in sources}
+            ids = {s.get("id", s["name"]) for s in sources}
             source_id = base
             suffix = 2
             while source_id in ids:
@@ -1395,11 +1394,13 @@ def _add_vocabulary_sources(semantics, report, artifact):
                 "id": source_id,
                 "name": name,
                 "type": "vocabulary-service",
+                "url": endpoint,
                 "apiURL": endpoint,
             }
             sources.append(match)
-        if match["id"] not in used:
-            used.append(match["id"])
+        reference = match.get("id", match["name"])
+        if reference not in used:
+            used.append(reference)
     if used:
         semantics["sources"] = sources
         if "$ref" not in artifact:
@@ -1424,9 +1425,9 @@ def export_semantics(
     if json_layout == "fields" and format != "application/json":
         raise ValueError("Field meanings require application/json")
     content = field_meanings(artifact, report) if json_layout == "fields" else artifact
-    serialized = serialize_semantics(content, format) if inline else None
+    serialized = serialize_semantics(content, format)
     snippet = _semantic_snippet(
-        artifact, artifact_reference, inline, format, serialized
+        artifact, artifact_reference, inline, format, serialized, compact=json_layout == "fields"
     )
     semantics = snippet["product"]["semantics"]
     _add_vocabulary_sources(semantics, report, semantics["payloads"]["default"])

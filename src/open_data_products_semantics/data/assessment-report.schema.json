@@ -73,15 +73,7 @@
       ],
       "properties": {
         "method": {
-          "type": "string",
-          "enum": [
-            "exact",
-            "normalized-levenshtein",
-            "jaro-winkler",
-            "jaccard",
-            "mixed"
-          ],
-          "description": "Candidate matching method used for this assessment."
+          "$ref": "#/$defs/matchingMethod"
         },
         "assessedAt": {
           "type": "string",
@@ -277,8 +269,7 @@
       "$ref": "#/$defs/uri"
     },
     "confidenceMethod": {
-      "type": "string",
-      "minLength": 1
+      "$ref": "#/$defs/matchingMethod"
     },
     "confidenceNormalization": {
       "type": "string",
@@ -1269,6 +1260,17 @@
         "jaccard",
         null
       ]
+    },
+    "matchingMethod": {
+      "type": "string",
+      "enum": [
+        "exact",
+        "normalized-levenshtein",
+        "jaro-winkler",
+        "jaccard",
+        "mixed"
+      ],
+      "description": "Candidate matching method used for this assessment."
     }
   }
 }

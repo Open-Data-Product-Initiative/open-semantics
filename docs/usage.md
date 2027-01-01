@@ -455,3 +455,7 @@ verify semantic correctness, vocabulary evidence or model claims.
 Run `python -m open_data_products_semantics.mcp --config connections.yaml --connection NAME --cache-workspace .` from the environment with the SDK and Semantics extension installed. The server uses local stdio and the configured read-only Semantics profile; it is separate from the SDK MCP server. Configure your MCP client to launch that command. This does not provide a hosted HTTP endpoint.
 
 The server exposes `ping`, `searchExact`, `searchExactBatch`, and `searchConcepts`. Exact searches require the profile's `sparql_url` and match SKOS preferred labels in the requested language (`en` by default). The batch tool sends up to 20 terms in one SPARQL query and reports truncation for each result. Broad search uses the profile's existing `/search` service and expected response format; it is not a generic adapter for every Skosmos REST API. Search results are candidates and an exact label is not proof of semantic equivalence. Search terms are sent to the configured service.
+
+### Validation before attachment
+
+Open and Professional Semantics validate the serialized SDK payload annotation before attaching it inline or by reference. JSON and YAML mapping documents use the bundled JSON Schema. Compact JSON field lists use their own schema. The six RDF serializations use the bundled SDK mapping shapes. The CLI also validates the output product against the payload-only ODPS 4.3 RC schema. A validation failure stops attachment.

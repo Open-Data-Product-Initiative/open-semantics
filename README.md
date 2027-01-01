@@ -43,7 +43,7 @@ open-data-products semantics config setup --cache-workspace .
 open-data-products semantics search --term wheat --json
 ```
 
-The SDK initializes a workspace SQLite database for the default vocabulary cache. The local teaching example requires no database initialization. The search command queries your configured vocabulary service. Results depend on its vocabulary and access policy. See the [usage guide](docs/usage.md) for connection profiles, optional SQLite storage, analysis, export and MCP.
+With the Open Data Products SDK, Open Semantics uses the workspace SQLite database to cache vocabulary lookups. Reusing fresh results for recurring field names can speed up batch processing and reduce vocabulary-service requests. The local teaching example requires no database initialization. The search command queries your configured vocabulary service. Results depend on its vocabulary and access policy. See the [usage guide](docs/usage.md) for connection profiles, optional SQLite storage, analysis, export and MCP.
 
 ## Use this repository as a vendor example
 

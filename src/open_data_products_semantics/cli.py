@@ -74,8 +74,8 @@ def _validate_product(product):
         )
 
     sources = product["product"].get("semantics", {}).get("sources", [])
-    if len({s["id"] for s in sources}) != len(sources):
-        raise ValueError("Duplicate semantic source id")
+    if len({s.get("id", s["name"]) for s in sources}) != len(sources):
+        raise ValueError("Duplicate semantic source reference")
 
 
 def _product_context(product):
@@ -284,15 +284,18 @@ def _write_odps(
         ref = "/".join(quote(part, safe="-._~") for part in ref.split("/"))
     if document is None:
         document = _semantic_document(report, decisions, payload_schema=payload_schema)
-    if (
+    compact = (
         args.semantics_action == "export"
         and args.format == "application/json"
         and args.json_layout == "fields"
-    ):
+    )
+    if compact:
         serialized_document = serialize_semantics(
             field_meanings(document, report), args.format
         )
-    odps = _semantic_snippet(document, ref, inline, args.format, serialized_document)
+    if serialized_document is None:
+        serialized_document = serialize_semantics(document, args.format)
+    odps = _semantic_snippet(document, ref, inline, args.format, serialized_document, compact=compact)
     if assessment_reference:
         payloads = odps["product"]["semantics"]["payloads"]
         payloads["default"] = {
@@ -332,11 +335,7 @@ def _write_odps(
         try:
             with open(snippet, "x", encoding="utf-8") as snippet_file:
                 try:
-                    artifact_file.write(
-                        serialized_document
-                        if serialized_document is not None
-                        else serialize_semantics(document, args.format)
-                    )
+                    artifact_file.write(serialized_document)
                     snippet_file.write(_serialize_odps(snippet, odps))
                 except Exception:
                     snippet.unlink(missing_ok=True)
