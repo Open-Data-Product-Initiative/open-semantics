@@ -398,8 +398,11 @@ files. `semantics export --report report.json` can use the report and its JSON
 semantic document; accepting a new mapping for an unresolved array path requires
 a new analysis because the report does not retain a representative array index.
 
-The report follows the local, unreleased ODPS 4.3 draft and may change before
-approval. The extension bundles the draft schema as
+The report records the selected matching mode in `assessment.method`. For example,
+`--method exact` writes `"method": "exact"`. Each coverage metric retains its
+own calculation identifier in `metrics.<metric>.method`.
+
+The report follows the ODPS 4.3 release candidate and may change before approval. The extension bundles the draft schema as
 `data/assessment-report.schema.json`.
 The report's `profileSchema` is a draft URN identifying that profile; it is not
 a published schema download URL. Use a trusted local copy to validate it.
