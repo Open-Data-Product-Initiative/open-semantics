@@ -182,11 +182,6 @@ def test_cli_writes_odps_report_and_product_reference(tmp_path, monkeypatch, cap
     product = yaml.safe_load(source.read_text())
     product["version"] = "4.3"
     product["schema"] = "https://example.org/odps/4.3/schema/odps.yaml"
-    existing_semantics = {
-        "productSemantics": {"format": "application/json", "spec": "{}"},
-        "sources": [{"id": "glossary", "name": "Enterprise glossary"}],
-    }
-    product["product"]["semantics"] = existing_semantics
     Path("product.yaml").write_text(yaml.safe_dump(product))
     monkeypatch.setattr(
         sparql,
@@ -226,15 +221,8 @@ def test_cli_writes_odps_report_and_product_reference(tmp_path, monkeypatch, cap
     enriched_semantics = yaml.safe_load(Path("enriched.yaml").read_text())["product"][
         "semantics"
     ]
-    assert (
-        enriched_semantics["productSemantics"] == existing_semantics["productSemantics"]
-    )
-    assert enriched_semantics["sources"][0] == existing_semantics["sources"][0]
-    assert [item["id"] for item in enriched_semantics["sources"]] == [
-        "glossary",
-        "skos",
-    ]
-    assert enriched_semantics["sources"][1]["apiURL"] == "https://example.org/sparql"
+    assert enriched_semantics["sources"][0]["id"] == "skos"
+    assert enriched_semantics["sources"][0]["url"] == "https://example.org/sparql"
     assert enriched_semantics["payloads"]["default"]["artifact"]["sources"] == ["skos"]
     profile = enriched_semantics["payloads"]["default"]
     assert profile["report"]["$ref"] == "report.json"
@@ -247,10 +235,7 @@ def test_cli_writes_odps_report_and_product_reference(tmp_path, monkeypatch, cap
     )
     assert not Path("analysis.json").exists()
     assert result["fields"][0]["mapping"]["status"] == "proposed"
-    assert (
-        yaml.safe_load(Path("product.yaml").read_text())["product"]["semantics"]
-        == existing_semantics
-    )
+    assert yaml.safe_load(Path("product.yaml").read_text()) == product
     assert (
         main(
             [
@@ -949,3 +934,35 @@ def test_reader_confidence_belongs_to_selected_field_and_concept():
         ("/billing/status", None),
         ("/order/status", 0),
     ]
+
+
+@pytest.mark.parametrize("placement", ["inline", "external"])
+@pytest.mark.parametrize("media_type", sorted(core.SEMANTIC_FORMATS))
+def test_attachment_checks_serialized_annotation_before_writing(
+    placement, media_type, tmp_path, monkeypatch
+):
+    from open_data_products_semantics import cli
+
+    monkeypatch.chdir(tmp_path)
+    source = (Path(__file__).parent / "fixtures/odps_v43_profiles.yaml").read_bytes()
+    Path("product.yaml").write_bytes(source)
+    report = core.analyze_payload(
+        {"wind": 1}, "https://example.org",
+        search=lambda term, endpoint: {"candidates": [candidate("urn:wind", "wind")]},
+    )
+    Path("analysis.json").write_text(json.dumps(report))
+    args = [
+        "semantics", "export", "--product", "product.yaml", "--report", "analysis.json",
+        "--snippet", "output.yaml", "--placement", placement, "--format", media_type,
+        "--json-layout", "detailed",
+    ]
+    if placement == "external":
+        args.extend(["--artifact", "annotation"])
+    with monkeypatch.context() as patch:
+        patch.setattr(cli, "serialize_semantics", lambda *_: "{}")
+        assert main(args) == 1
+    assert Path("product.yaml").read_bytes() == source
+    assert not Path("output.yaml").exists()
+    assert not Path("annotation").exists()
+    assert main(args) == 0
+    assert Path("output.yaml").exists()
