@@ -71,7 +71,7 @@ Choose a skill for the job. Each folder includes instructions for Codex and Clau
 
 From an installation built from this revision, copy the chosen folder from `$VIRTUAL_ENV/share/open-data-products/open-data-products-semantics/skills/` into the project’s `.agents/skills/` for Codex or `.claude/skills/` for Claude Code. Copy the whole folder so the examples and release history travel with it.
 
-With the 0.1.4 wheel installed in an active virtual environment, copy a
+With the wheel installed in an active virtual environment, copy a
 skill into the project where you use your agent. For Codex:
 
 ```sh
