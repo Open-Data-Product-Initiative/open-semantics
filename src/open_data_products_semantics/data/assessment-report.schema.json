@@ -73,7 +73,15 @@
       ],
       "properties": {
         "method": {
-          "$ref": "#/$defs/uri"
+          "type": "string",
+          "enum": [
+            "exact",
+            "normalized-levenshtein",
+            "jaro-winkler",
+            "jaccard",
+            "mixed"
+          ],
+          "description": "Candidate matching method used for this assessment."
         },
         "assessedAt": {
           "type": "string",

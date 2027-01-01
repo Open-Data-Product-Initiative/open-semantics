@@ -10,7 +10,6 @@ import jsonschema
 from .core import _match_assessment
 
 PROFILE_SCHEMA = "urn:odp-sdk:semantics:assessment-report:1.0-draft"
-METHOD = "urn:odp-sdk:semantics:field-coverage-v1-draft"
 PATH_NOTATION = (
     "JSON Pointer with array indices replaced by *; object-key * escaped as ~2"
 )
@@ -619,7 +618,10 @@ def build_assessment(
             "description": "Fields observed in the supplied JSON sample",
             "pathNotation": PATH_NOTATION,
         },
-        "assessment": {"method": METHOD, "assessedAt": report["timestamp"]},
+        "assessment": {
+            "method": artifact["confidenceMethod"],
+            "assessedAt": report["timestamp"],
+        },
         "process": {"context": context, "phases": phases},
         "fields": final_fields,
         "metrics": metrics,
