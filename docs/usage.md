@@ -390,7 +390,7 @@ does not assert that other profiles or vocabularies were generated or reviewed
 at that time, or that source data changed.
 
 The resulting payload profile uses `spec` for an inline annotation or `$ref` for its file.
-Its `assessment.$ref` points to the process report. The default inline
+Its `schema` links to the JSON Schema or SHACL shapes the SDK used to validate that annotation. Its `assessment.$ref` points to the process report. The default inline
 placement embeds the same semantic document in the product while the report
 continues to refer to the separate file. An explicit `--artifact PATH` can
 choose the external document path. References are relative to their containing

@@ -9,6 +9,7 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 import yaml
 
+from open_data_products_semantics.annotation import SCHEMA_URIS
 from open_data_products_semantics import core
 from open_data_products_semantics.cli import run
 from open_data_products.integrations.config import (
@@ -119,6 +120,7 @@ def test_export_requires_explicit_matching_review_and_validates_draft():
     assert artifact["unresolved_paths"] == ["/id"]
     assert snippet["product"]["semantics"]["payloads"]["default"] == {
         "format": "application/json",
+        "schema": SCHEMA_URIS["semantic-document.schema.json"],
         "method": "normalized-levenshtein",
         "$ref": "payload.json",
     }
@@ -1006,6 +1008,7 @@ def test_analyze_writes_external_semantics_reference(tmp_path, monkeypatch, caps
     result = yaml.safe_load(Path("updated.yaml").read_text())
     assert result["product"]["semantics"]["payloads"]["default"] == {
         "format": "application/json",
+        "schema": SCHEMA_URIS["semantic-document.schema.json"],
         "$ref": "semantics.json",
         "assessment": {"$ref": "report.json"},
         "method": "normalized-levenshtein",
@@ -1176,6 +1179,7 @@ def test_analyze_external_turtle_uses_separate_format_and_placement(
     output = yaml.safe_load(Path("updated.yaml").read_text())
     assert output["product"]["semantics"]["payloads"]["default"] == {
         "format": "text/turtle",
+        "schema": SCHEMA_URIS["sdk-payload-mappings.shacl.ttl"],
         "$ref": "semantics.ttl",
         "assessment": {"$ref": "report.json"},
         "method": "normalized-levenshtein",
@@ -1706,6 +1710,7 @@ def test_generated_timestamp_in_odps_inline_and_external(tmp_path, monkeypatch):
         else:
             assert snippet["product"]["semantics"]["payloads"]["default"] == {
                 "format": "application/json",
+                "schema": SCHEMA_URIS["semantic-document.schema.json"],
                 "method": "normalized-levenshtein",
                 "$ref": "semantic.json",
             }

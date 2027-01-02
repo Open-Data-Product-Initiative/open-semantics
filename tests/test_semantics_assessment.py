@@ -7,6 +7,7 @@ from pathlib import Path
 import jsonschema
 import yaml
 
+from open_data_products_semantics.annotation import SCHEMA_URIS
 from open_data_products_semantics import assessment, core, sparql
 from open_data_products.cli import main
 
@@ -121,6 +122,7 @@ def test_report_records_direct_and_llm_searches_and_metrics():
         json.loads(snippet["product"]["semantics"]["payloads"]["default"]["spec"])
         == rows
     )
+    assert snippet["product"]["semantics"]["payloads"]["default"]["schema"].endswith("/field-meanings.schema.json")
     assert rows == core.field_meanings(core._semantic_document(report), output)
     assert rows[0]["confidence"] == 80
     assert (
@@ -292,6 +294,7 @@ def test_cli_writes_odps_report_and_product_reference(tmp_path, monkeypatch, cap
     ]["payloads"]["default"]
     assert automatic == {
         "format": "application/json",
+        "schema": SCHEMA_URIS["semantic-document.schema.json"],
         "$ref": "auto.semantics.json",
         "assessment": {"$ref": "auto.json"},
         "method": "normalized-levenshtein",
@@ -969,4 +972,6 @@ def test_attachment_checks_serialized_annotation_before_writing(
     assert not Path("output.yaml").exists()
     assert not Path("annotation").exists()
     assert main(args) == 0
-    assert Path("output.yaml").exists()
+    profile = yaml.safe_load(Path("output.yaml").read_text())["product"]["semantics"]["payloads"]["default"]
+    filename = "semantic-document.schema.json" if media_type in ("application/json", "application/yaml") else "sdk-payload-mappings.shacl.ttl"
+    assert profile["schema"].endswith("/" + filename)
