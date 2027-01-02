@@ -7,7 +7,6 @@ from pathlib import Path
 import jsonschema
 import yaml
 
-from open_data_products_semantics.annotation import SCHEMA_URIS
 from open_data_products_semantics import assessment, core, sparql
 from open_data_products.cli import main
 
@@ -122,7 +121,6 @@ def test_report_records_direct_and_llm_searches_and_metrics():
         json.loads(snippet["product"]["semantics"]["payloads"]["default"]["spec"])
         == rows
     )
-    assert snippet["product"]["semantics"]["payloads"]["default"]["schema"].endswith("/field-meanings.schema.json")
     assert rows == core.field_meanings(core._semantic_document(report), output)
     assert rows[0]["confidence"] == 80
     assert (
@@ -294,7 +292,6 @@ def test_cli_writes_odps_report_and_product_reference(tmp_path, monkeypatch, cap
     ]["payloads"]["default"]
     assert automatic == {
         "format": "application/json",
-        "schema": SCHEMA_URIS["semantic-document.schema.json"],
         "$ref": "auto.semantics.json",
         "assessment": {"$ref": "auto.json"},
         "method": "normalized-levenshtein",
@@ -943,10 +940,11 @@ def test_reader_confidence_belongs_to_selected_field_and_concept():
     ]
 
 
+@pytest.mark.parametrize("method", ["exact", "normalized-levenshtein"])
 @pytest.mark.parametrize("placement", ["inline", "external"])
 @pytest.mark.parametrize("media_type", sorted(core.SEMANTIC_FORMATS))
 def test_attachment_checks_serialized_annotation_before_writing(
-    placement, media_type, tmp_path, monkeypatch
+    method, placement, media_type, tmp_path, monkeypatch
 ):
     from open_data_products_semantics import cli
 
@@ -954,7 +952,7 @@ def test_attachment_checks_serialized_annotation_before_writing(
     source = (Path(__file__).parent / "fixtures/odps_v43_profiles.yaml").read_bytes()
     Path("product.yaml").write_bytes(source)
     report = core.analyze_payload(
-        {"wind": 1}, "https://example.org",
+        {"wind": 1}, "https://example.org", match_method=method,
         search=lambda term, endpoint: {"candidates": [candidate("urn:wind", "wind")]},
     )
     Path("analysis.json").write_text(json.dumps(report))
@@ -972,6 +970,14 @@ def test_attachment_checks_serialized_annotation_before_writing(
     assert not Path("output.yaml").exists()
     assert not Path("annotation").exists()
     assert main(args) == 0
-    profile = yaml.safe_load(Path("output.yaml").read_text())["product"]["semantics"]["payloads"]["default"]
-    filename = "semantic-document.schema.json" if media_type in ("application/json", "application/yaml") else "sdk-payload-mappings.shacl.ttl"
-    assert profile["schema"].endswith("/" + filename)
+    product = yaml.safe_load(Path("output.yaml").read_text())
+    schema = Path(core.__file__).parent / "data/odps-4.3-development.json"
+    jsonschema.Draft202012Validator(json.loads(schema.read_text())).validate(product)
+    profile = product["product"]["semantics"]["payloads"]["default"]
+    assert profile["format"] == media_type
+    assert profile["method"] == method
+    assert "schema" not in profile
+    if placement == "inline":
+        assert profile["spec"]
+    else:
+        assert Path(profile["$ref"]).is_file()

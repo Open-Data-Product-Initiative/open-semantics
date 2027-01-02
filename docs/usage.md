@@ -390,7 +390,7 @@ does not assert that other profiles or vocabularies were generated or reviewed
 at that time, or that source data changed.
 
 The resulting payload profile uses `spec` for an inline annotation or `$ref` for its file.
-Its `schema` links to the JSON Schema or SHACL shapes the SDK used to validate that annotation. Its `assessment.$ref` points to the process report. The default inline
+Its `assessment.$ref` points to the process report. The default inline
 placement embeds the same semantic document in the product while the report
 continues to refer to the separate file. An explicit `--artifact PATH` can
 choose the external document path. References are relative to their containing
@@ -456,4 +456,4 @@ The server exposes `ping`, `searchExact`, `searchExactBatch`, and `searchConcept
 
 ### Validation before attachment
 
-Open and Professional Semantics validate the serialized SDK payload annotation before attaching it inline or by reference. JSON and YAML mapping documents use the bundled JSON Schema. Compact JSON field lists use their own schema. The six RDF serializations use the bundled SDK mapping shapes. The CLI also validates the output product against the payload-only ODPS 4.3 RC schema. A validation failure stops attachment.
+Open and Professional Semantics validate the serialized SDK payload annotation before attaching it inline or by reference. JSON and YAML mapping documents use the bundled JSON Schema. Compact JSON field lists use their own schema. The six RDF serializations use the bundled SDK mapping shapes. The CLI also validates the output product against the payload-only ODPS 4.3 RC schema. A validation failure stops attachment. The exported profile records the matching algorithm in `method` and supplies the annotation in `spec` or by `$ref`. The SDK applies its annotation checks internally.
