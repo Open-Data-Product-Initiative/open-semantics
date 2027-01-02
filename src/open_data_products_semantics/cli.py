@@ -144,20 +144,18 @@ def _assessed_artifact(report, report_path, decisions, payload_schema=None):
     """Load the assessed document and apply only explicit review decisions."""
     from .assessment import require_format_checker
 
-    # Earlier SDK reports stored the selected matcher in confidenceMethod.
+    legacy = report.get("reportVersion") == "1.0-draft"
+    # Early 1.0 drafts used the coverage identifier in the matcher field.
     summary = report.get("assessment")
-    if isinstance(summary, dict) and summary.get("method") == (
+    if legacy and isinstance(summary, dict) and summary.get("method") == (
         "urn:odp-sdk:semantics:field-coverage-v1-draft"
     ):
         report = {
             **report,
             "assessment": {**summary, "method": report.get("confidenceMethod")},
         }
-    schema = json.loads(
-        (Path(__file__).parent / "data" / "assessment-report.schema.json").read_text(
-            encoding="utf-8"
-        )
-    )
+    schema_name = "assessment-report-1.0-draft.schema.json" if legacy else "assessment-report.schema.json"
+    schema = json.loads((Path(__file__).parent / "data" / schema_name).read_text(encoding="utf-8"))
     jsonschema.Draft202012Validator(
         schema, format_checker=require_format_checker()
     ).validate(report)

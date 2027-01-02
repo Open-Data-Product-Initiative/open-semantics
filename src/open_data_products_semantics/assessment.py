@@ -9,7 +9,7 @@ import jsonschema
 
 from .core import _match_assessment
 
-PROFILE_SCHEMA = "urn:odp-sdk:semantics:assessment-report:1.0-draft"
+PROFILE_SCHEMA = "urn:odp-sdk:semantics:assessment-report:1.1-draft"
 PATH_NOTATION = (
     "JSON Pointer with array indices replaced by *; object-key * escaped as ~2"
 )
@@ -601,8 +601,7 @@ def build_assessment(
                 phase["model"]["provider"] = provider
     result = {
         "reportType": "odps-semantic-assessment-report",
-        "reportVersion": "1.0-draft",
-        "confidenceMethod": artifact["confidenceMethod"],
+        "reportVersion": "1.1-draft",
         "confidenceNormalization": (
             "Field names: split ASCII camel-case boundaries, replace underscores "
             "and hyphens with spaces, strip and lowercase; then apply Unicode "
@@ -619,7 +618,6 @@ def build_assessment(
             "pathNotation": PATH_NOTATION,
         },
         "assessment": {
-            "method": artifact["confidenceMethod"],
             "assessedAt": report["timestamp"],
         },
         "process": {"context": context, "phases": phases},

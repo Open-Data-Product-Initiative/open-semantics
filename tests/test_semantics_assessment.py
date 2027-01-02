@@ -227,7 +227,8 @@ def test_cli_writes_odps_report_and_product_reference(tmp_path, monkeypatch, cap
     profile = enriched_semantics["payloads"]["default"]
     assert profile["assessment"]["$ref"] == "report.json"
     result = json.loads(Path("report.json").read_text())
-    assert result["assessment"]["method"] == "exact"
+    assert profile["method"] == "exact"
+    assert "method" not in result["assessment"]
     assert result["metrics"]["mappingCoverage"]["method"] == "odps-field-coverage-v1-draft"
     assert result["artifact"]["reference"] == "report.semantics.json"
     assert json.loads(profile["spec"]) == json.loads(
@@ -258,7 +259,7 @@ def test_cli_writes_odps_report_and_product_reference(tmp_path, monkeypatch, cap
         == 0
     )
     external = json.loads(Path("external-report.json").read_text())
-    assert external["assessment"]["method"] == "normalized-levenshtein"
+    assert "method" not in external["assessment"]
     assert external["artifact"]["reference"] == "semantic.json"
     assert Path("semantic.json").is_file()
     profile = yaml.safe_load(Path("external.yaml").read_text())["product"]["semantics"][
@@ -719,7 +720,7 @@ def test_export_rejects_new_array_mapping_without_observed_pointer(
     assert not Path("out.json").exists()
 
 
-@pytest.mark.parametrize("legacy_method", [False, True])
+@pytest.mark.parametrize("legacy_method", [None, "normalized-levenshtein", "urn:odp-sdk:semantics:field-coverage-v1-draft"])
 def test_export_without_decisions_preserves_semantic_document(tmp_path, monkeypatch, legacy_method):
     monkeypatch.chdir(tmp_path)
     report = core.analyze_two_stage(
@@ -734,7 +735,9 @@ def test_export_without_decisions_preserves_semantic_document(tmp_path, monkeypa
     Path("report.semantics.json").write_text(json.dumps(document))
     profile = assessment.build_assessment(report, "report.semantics.json", document)
     if legacy_method:
-        profile["assessment"]["method"] = "urn:odp-sdk:semantics:field-coverage-v1-draft"
+        profile["reportVersion"] = "1.0-draft"
+        profile["confidenceMethod"] = document["confidenceMethod"]
+        profile["assessment"]["method"] = legacy_method
     Path("report.json").write_text(json.dumps(profile))
     assert (
         main(

@@ -398,9 +398,7 @@ files. `semantics export --report report.json` can use the report and its JSON
 semantic document; accepting a new mapping for an unresolved array path requires
 a new analysis because the report does not retain a representative array index.
 
-The report records the selected matching mode in `assessment.method`. For example,
-`--method exact` writes `"method": "exact"`. Each coverage metric retains its
-own calculation identifier in `metrics.<metric>.method`.
+During payload analysis, `--method exact` writes `method: exact` on the ODPS payload profile. The assessment report links to the annotation using `artifact.reference`. New reports use `reportVersion: 1.1-draft`; the export command also reads earlier `1.0-draft` reports.
 
 The report follows the ODPS 4.3 release candidate and may change before approval. The extension bundles the draft schema as
 `data/assessment-report.schema.json`.

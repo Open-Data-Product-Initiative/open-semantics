@@ -20,7 +20,7 @@
       "const": "odps-semantic-assessment-report"
     },
     "reportVersion": {
-      "const": "1.0-draft"
+      "const": "1.1-draft"
     },
     "artifact": {
       "type": "object",
@@ -68,13 +68,9 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "method",
         "assessedAt"
       ],
       "properties": {
-        "method": {
-          "$ref": "#/$defs/matchingMethod"
-        },
         "assessedAt": {
           "type": "string",
           "format": "date-time"
@@ -267,9 +263,6 @@
     },
     "profileSchema": {
       "$ref": "#/$defs/uri"
-    },
-    "confidenceMethod": {
-      "$ref": "#/$defs/matchingMethod"
     },
     "confidenceNormalization": {
       "type": "string",
@@ -1260,17 +1253,6 @@
         "jaccard",
         null
       ]
-    },
-    "matchingMethod": {
-      "type": "string",
-      "enum": [
-        "exact",
-        "normalized-levenshtein",
-        "jaro-winkler",
-        "jaccard",
-        "mixed"
-      ],
-      "description": "Candidate matching method used for this assessment."
     }
   }
 }

@@ -93,7 +93,9 @@ def test_profile_report_and_llm_search_use_original_field_name(method, monkeypat
     assert "confidenceMethod" not in profile
     result = build_assessment(report, "semantics.json", artifact)
     mappings = {m["structural_path"]: m for m in artifact["mappings"]}
-    assert artifact["confidenceMethod"] == result["confidenceMethod"] == method
+    assert artifact["confidenceMethod"] == profile["method"] == method
+    assert "method" not in result["assessment"]
+    assert "confidenceMethod" not in result
     assert mappings["/wind_speed"]["confidence"] == 100
     expected = core._match_assessment(
         "temp out", [{"label": "outdoor temperature"}], method
