@@ -1574,7 +1574,7 @@
                     "type": "string",
                     "format": "uri-reference",
                     "minLength": 1,
-                    "description": "Location of the annotation content in the declared format."
+                    "description": "Location of the annotation content."
                 }
             },
             "required": [
@@ -1662,43 +1662,134 @@
             "required": [],
             "additionalProperties": false
         },
+        "PayloadSemanticDocument": {
+            "type": "object",
+            "properties": {
+                "method": {
+                    "type": "string",
+                    "enum": [
+                        "exact",
+                        "normalized-levenshtein",
+                        "jaro-winkler",
+                        "jaccard",
+                        "mixed"
+                    ],
+                    "description": "Algorithm used to match payload field labels to candidate vocabulary terms."
+                },
+                "format": {
+                    "type": "string",
+                    "enum": [
+                        "text/turtle",
+                        "application/rdf+xml",
+                        "application/ld+json",
+                        "application/n-triples",
+                        "application/trig",
+                        "application/n-quads",
+                        "application/json",
+                        "application/yaml"
+                    ]
+                },
+                "version": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "description": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "sources": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "minItems": 1,
+                    "uniqueItems": true
+                },
+                "spec": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "$ref": {
+                    "type": "string",
+                    "format": "uri-reference",
+                    "minLength": 1,
+                    "description": "Location of the annotation content."
+                },
+                "assessment": {
+                    "oneOf": [
+                        {
+                            "$ref": "#/$defs/SemanticAssessment"
+                        },
+                        {
+                            "$ref": "#/$defs/SemanticReference"
+                        }
+                    ]
+                }
+            },
+            "required": [],
+            "additionalProperties": false,
+            "anyOf": [
+                {
+                    "required": [
+                        "format"
+                    ]
+                },
+                {
+                    "required": [
+                        "$ref"
+                    ]
+                }
+            ],
+            "not": {
+                "required": [
+                    "spec",
+                    "$ref"
+                ]
+            }
+        },
+        "LegacyAssessedPayloadProfile": {
+            "type": "object",
+            "properties": {
+                "artifact": {
+                    "$ref": "#/$defs/SemanticProfile"
+                },
+                "artifactVersion": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "assessment": {
+                    "$ref": "#/$defs/SemanticAssessment"
+                },
+                "report": {
+                    "$ref": "#/$defs/SemanticReference"
+                },
+                "method": {
+                    "type": "string",
+                    "enum": [
+                        "exact",
+                        "normalized-levenshtein",
+                        "jaro-winkler",
+                        "jaccard",
+                        "mixed"
+                    ],
+                    "description": "Algorithm used to match payload field labels to candidate vocabulary terms."
+                }
+            },
+            "required": [
+                "artifact"
+            ],
+            "additionalProperties": false,
+            "deprecated": true,
+            "description": "Earlier RC wrapper. For new profiles, put annotation and assessment fields on the payload profile itself."
+        },
         "PayloadSemanticProfile": {
             "oneOf": [
                 {
-                    "$ref": "#/$defs/SemanticProfile"
+                    "$ref": "#/$defs/PayloadSemanticDocument"
                 },
                 {
-                    "type": "object",
-                    "properties": {
-                        "artifact": {
-                            "$ref": "#/$defs/SemanticProfile"
-                        },
-                        "artifactVersion": {
-                            "type": "string",
-                            "minLength": 1
-                        },
-                        "assessment": {
-                            "$ref": "#/$defs/SemanticAssessment"
-                        },
-                        "report": {
-                            "$ref": "#/$defs/SemanticReference"
-                        },
-                        "method": {
-                            "type": "string",
-                            "enum": [
-                                "exact",
-                                "normalized-levenshtein",
-                                "jaro-winkler",
-                                "jaccard",
-                                "mixed"
-                            ],
-                            "description": "Algorithm used to match payload field labels to candidate vocabulary terms."
-                        }
-                    },
-                    "required": [
-                        "artifact"
-                    ],
-                    "additionalProperties": false
+                    "$ref": "#/$defs/LegacyAssessedPayloadProfile"
                 }
             ]
         },

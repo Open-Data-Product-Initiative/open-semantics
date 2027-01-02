@@ -39,7 +39,7 @@ def test_two_files_annotate_product(tmp_path, monkeypatch, capsys):
     enriched = yaml.safe_load((tmp_path / "airport product.annotated.yaml").read_text())
     default = enriched["product"]["semantics"]["payloads"]["default"]
     assert (
-        json.loads(default["artifact"]["spec"])["mappings"][0]["concept_uri"]
+        json.loads(default["spec"])["mappings"][0]["concept_uri"]
         == "urn:wheat"
     )
     assert product.read_bytes() == original

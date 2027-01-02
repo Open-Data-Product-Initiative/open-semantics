@@ -297,14 +297,8 @@ def _write_odps(
         serialized_document = serialize_semantics(document, args.format)
     odps = _semantic_snippet(document, ref, inline, args.format, serialized_document, compact=compact)
     if assessment_reference:
-        payloads = odps["product"]["semantics"]["payloads"]
-        annotation = payloads["default"]
-        method = annotation.pop("method")
-        payloads["default"] = {
-            "artifact": annotation,
-            "report": {"$ref": assessment_reference},
-            "method": method,
-        }
+        profile = odps["product"]["semantics"]["payloads"]["default"]
+        profile["assessment"] = {"$ref": assessment_reference}
     if args.product:
         product_path = Path(args.product).resolve()
         if product_path.parent != snippet.parent:
@@ -324,9 +318,7 @@ def _write_odps(
         odps = product
     semantics = odps["product"]["semantics"]
     profile = semantics["payloads"]["default"]
-    _add_vocabulary_sources(
-        semantics, assessment or report, profile.get("artifact", profile)
-    )
+    _add_vocabulary_sources(semantics, assessment or report, profile)
     if args.product:
         _validate_product(odps)
     if inline:

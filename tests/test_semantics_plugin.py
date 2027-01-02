@@ -838,7 +838,7 @@ def test_analyze_updates_odps_product_in_one_command(tmp_path, monkeypatch, caps
     odps = yaml.safe_load(Path("enriched.yaml").read_text())
     assert odps["product"]["details"]["en"]["name"] == "Grain"
     content = json.loads(
-        odps["product"]["semantics"]["payloads"]["default"]["artifact"]["spec"]
+        odps["product"]["semantics"]["payloads"]["default"]["spec"]
     )
     assert content["mappings"][0]["concept_uri"] == "urn:wheat"
     assert odps["product"]["semantics"]["generatedAt"] == content["generated_at"]
@@ -853,7 +853,7 @@ def test_analyze_updates_odps_product_in_one_command(tmp_path, monkeypatch, caps
     )
     assert fresh_reader.returncode == 0, fresh_reader.stderr
     assert result["artifact"]["reference"] == "report.semantics.json"
-    assert odps["product"]["semantics"]["payloads"]["default"]["report"] == {
+    assert odps["product"]["semantics"]["payloads"]["default"]["assessment"] == {
         "$ref": "report.json"
     }
     assert (
@@ -944,7 +944,7 @@ def test_llm_can_use_product_context_without_payload_values(
     report = json.loads(capsys.readouterr().out)
     assert "Weather station" in prompts[0] and "PRIVATE-PAYLOAD" not in prompts[0]
     saved = json.loads(Path("result.json").read_text())
-    assert saved["product"]["semantics"]["payloads"]["default"]["report"] == {
+    assert saved["product"]["semantics"]["payloads"]["default"]["assessment"] == {
         "$ref": "report.json"
     }
     assert report["process"]["context"]["sources"] == [
@@ -1005,8 +1005,9 @@ def test_analyze_writes_external_semantics_reference(tmp_path, monkeypatch, caps
     )
     result = yaml.safe_load(Path("updated.yaml").read_text())
     assert result["product"]["semantics"]["payloads"]["default"] == {
-        "artifact": {"format": "application/json", "$ref": "semantics.json"},
-        "report": {"$ref": "report.json"},
+        "format": "application/json",
+        "$ref": "semantics.json",
+        "assessment": {"$ref": "report.json"},
         "method": "normalized-levenshtein",
     }
     assert (
@@ -1174,8 +1175,9 @@ def test_analyze_external_turtle_uses_separate_format_and_placement(
     )
     output = yaml.safe_load(Path("updated.yaml").read_text())
     assert output["product"]["semantics"]["payloads"]["default"] == {
-        "artifact": {"format": "text/turtle", "$ref": "semantics.ttl"},
-        "report": {"$ref": "report.json"},
+        "format": "text/turtle",
+        "$ref": "semantics.ttl",
+        "assessment": {"$ref": "report.json"},
         "method": "normalized-levenshtein",
     }
     graph = rdflib.Graph().parse("semantics.ttl", format="turtle")

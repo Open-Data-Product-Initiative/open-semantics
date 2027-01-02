@@ -223,14 +223,14 @@ def test_cli_writes_odps_report_and_product_reference(tmp_path, monkeypatch, cap
     ]
     assert enriched_semantics["sources"][0]["id"] == "skos"
     assert enriched_semantics["sources"][0]["url"] == "https://example.org/sparql"
-    assert enriched_semantics["payloads"]["default"]["artifact"]["sources"] == ["skos"]
+    assert enriched_semantics["payloads"]["default"]["sources"] == ["skos"]
     profile = enriched_semantics["payloads"]["default"]
-    assert profile["report"]["$ref"] == "report.json"
+    assert profile["assessment"]["$ref"] == "report.json"
     result = json.loads(Path("report.json").read_text())
     assert result["assessment"]["method"] == "exact"
     assert result["metrics"]["mappingCoverage"]["method"] == "odps-field-coverage-v1-draft"
     assert result["artifact"]["reference"] == "report.semantics.json"
-    assert json.loads(profile["artifact"]["spec"]) == json.loads(
+    assert json.loads(profile["spec"]) == json.loads(
         Path("report.semantics.json").read_text()
     )
     assert not Path("analysis.json").exists()
@@ -264,9 +264,9 @@ def test_cli_writes_odps_report_and_product_reference(tmp_path, monkeypatch, cap
     profile = yaml.safe_load(Path("external.yaml").read_text())["product"]["semantics"][
         "payloads"
     ]["default"]
-    assert profile["artifact"]["$ref"] == "semantic.json"
-    assert profile["report"]["$ref"] == "external-report.json"
-    assert "assessment" not in profile
+    assert profile["$ref"] == "semantic.json"
+    assert profile["assessment"]["$ref"] == "external-report.json"
+    assert "artifact" not in profile and "report" not in profile
     assert (
         main(
             [
@@ -290,8 +290,9 @@ def test_cli_writes_odps_report_and_product_reference(tmp_path, monkeypatch, cap
         "semantics"
     ]["payloads"]["default"]
     assert automatic == {
-        "artifact": {"format": "application/json", "$ref": "auto.semantics.json"},
-        "report": {"$ref": "auto.json"},
+        "format": "application/json",
+        "$ref": "auto.semantics.json",
+        "assessment": {"$ref": "auto.json"},
         "method": "normalized-levenshtein",
     }
     assert (
@@ -392,8 +393,8 @@ def test_report_and_profile_references_resolve_in_different_directories(
     profile = yaml.safe_load(Path("updated.yaml").read_text())["product"]["semantics"][
         "payloads"
     ]["default"]
-    report_path = Path(unquote(profile["report"]["$ref"]))
-    semantic_path = Path(unquote(profile["artifact"]["$ref"]))
+    report_path = Path(unquote(profile["assessment"]["$ref"]))
+    semantic_path = Path(unquote(profile["$ref"]))
     report = json.loads(report_path.read_text())
     assert (
         report_path.parent / unquote(report["artifact"]["reference"])
