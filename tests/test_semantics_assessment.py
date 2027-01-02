@@ -290,9 +290,9 @@ def test_cli_writes_odps_report_and_product_reference(tmp_path, monkeypatch, cap
         "semantics"
     ]["payloads"]["default"]
     assert automatic == {
-        "artifact": {"$ref": "auto.semantics.json"},
+        "artifact": {"format": "application/json", "$ref": "auto.semantics.json"},
         "report": {"$ref": "auto.json"},
-        "confidenceMethod": "normalized-levenshtein",
+        "method": "normalized-levenshtein",
     }
     assert (
         json.loads(Path("auto.json").read_text())["artifact"]["reference"]

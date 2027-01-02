@@ -304,9 +304,9 @@ as an RDF graph. The RDF vocabulary is defined by the extension under
 `urn:odp-sdk:semantics:v1:`; it is not an ODPS-standardized mapping vocabulary.
 Field paths, concept URIs, confidence, discovery methods, selection and
 unresolved paths are retained. Detailed evidence and queries remain in the
-separate report. Choose an
-artifact extension appropriate to the media type, because a standalone external
-`$ref` does not carry its media type.
+separate report. For external annotations the profile records `format` alongside
+`$ref`. Both inline and external profiles record the selected matching algorithm
+in `product.semantics.payloads.default.method`, including exports without an assessment.
 
 Optionally, supply `--decisions review.json` to replace automatic selection with
 explicit decisions. For example:

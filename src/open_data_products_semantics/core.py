@@ -1026,14 +1026,11 @@ def _semantic_snippet(artifact, artifact_reference, inline, format, serialized, 
     from .annotation import validate_annotation
 
     validate_annotation(serialized, format, compact=compact)
-    profile = (
-        {
-            "format": format,
-            "spec": serialized,
-        }
-        if inline
-        else {"$ref": artifact_reference}
-    )
+    profile = {"format": format, "method": artifact["confidenceMethod"]}
+    if inline:
+        profile["spec"] = serialized
+    else:
+        profile["$ref"] = artifact_reference
     if inline and artifact.get("fields"):
         profile = {"description": _payload_description(artifact), **profile}
     snippet = {

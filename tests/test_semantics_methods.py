@@ -86,7 +86,11 @@ def test_profile_report_and_llm_search_use_original_field_name(method, monkeypat
         record_trace=True,
         match_method=method,
     )
-    artifact = core._semantic_document(report)
+    artifact, snippet = core.export_semantics(report, inline=True)
+    profile = snippet["product"]["semantics"]["payloads"]["default"]
+    assert profile["method"] == method
+    assert "assessment" not in profile
+    assert "confidenceMethod" not in profile
     result = build_assessment(report, "semantics.json", artifact)
     mappings = {m["structural_path"]: m for m in artifact["mappings"]}
     assert artifact["confidenceMethod"] == result["confidenceMethod"] == method

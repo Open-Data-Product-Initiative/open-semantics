@@ -298,10 +298,12 @@ def _write_odps(
     odps = _semantic_snippet(document, ref, inline, args.format, serialized_document, compact=compact)
     if assessment_reference:
         payloads = odps["product"]["semantics"]["payloads"]
+        annotation = payloads["default"]
+        method = annotation.pop("method")
         payloads["default"] = {
-            "artifact": payloads["default"],
+            "artifact": annotation,
             "report": {"$ref": assessment_reference},
-            "confidenceMethod": document["confidenceMethod"],
+            "method": method,
         }
     if args.product:
         product_path = Path(args.product).resolve()

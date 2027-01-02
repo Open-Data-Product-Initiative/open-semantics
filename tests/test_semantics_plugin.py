@@ -118,7 +118,9 @@ def test_export_requires_explicit_matching_review_and_validates_draft():
     assert artifact["mappings"][0]["concept_uri"] == "urn:wheat"
     assert artifact["unresolved_paths"] == ["/id"]
     assert snippet["product"]["semantics"]["payloads"]["default"] == {
-        "$ref": "payload.json"
+        "format": "application/json",
+        "method": "normalized-levenshtein",
+        "$ref": "payload.json",
     }
     assert snippet["product"]["semantics"]["sources"] == [{
         "id": "vocabularySearch", "type": "vocabulary-service",
@@ -1003,9 +1005,9 @@ def test_analyze_writes_external_semantics_reference(tmp_path, monkeypatch, caps
     )
     result = yaml.safe_load(Path("updated.yaml").read_text())
     assert result["product"]["semantics"]["payloads"]["default"] == {
-        "artifact": {"$ref": "semantics.json"},
+        "artifact": {"format": "application/json", "$ref": "semantics.json"},
         "report": {"$ref": "report.json"},
-        "confidenceMethod": "normalized-levenshtein",
+        "method": "normalized-levenshtein",
     }
     assert (
         json.loads(Path("semantics.json").read_text())["mappings"][0]["concept_uri"]
@@ -1172,9 +1174,9 @@ def test_analyze_external_turtle_uses_separate_format_and_placement(
     )
     output = yaml.safe_load(Path("updated.yaml").read_text())
     assert output["product"]["semantics"]["payloads"]["default"] == {
-        "artifact": {"$ref": "semantics.ttl"},
+        "artifact": {"format": "text/turtle", "$ref": "semantics.ttl"},
         "report": {"$ref": "report.json"},
-        "confidenceMethod": "normalized-levenshtein",
+        "method": "normalized-levenshtein",
     }
     graph = rdflib.Graph().parse("semantics.ttl", format="turtle")
     assert (
@@ -1701,7 +1703,9 @@ def test_generated_timestamp_in_odps_inline_and_external(tmp_path, monkeypatch):
             )
         else:
             assert snippet["product"]["semantics"]["payloads"]["default"] == {
-                "$ref": "semantic.json"
+                "format": "application/json",
+                "method": "normalized-levenshtein",
+                "$ref": "semantic.json",
             }
     import rdflib
 
