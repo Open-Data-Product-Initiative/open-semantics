@@ -1604,32 +1604,38 @@
                 "overallScore": {
                     "type": "integer",
                     "minimum": 0,
-                    "maximum": 100
+                    "maximum": 100,
+                    "description": "Overall result across the stated assessment scope. 0 is the minimum (lowest overall result) and 100 is the maximum (highest overall result) under the stated calculation. Document the calculation in the report."
                 },
                 "coverage": {
                     "type": "integer",
                     "minimum": 0,
-                    "maximum": 100
+                    "maximum": 100,
+                    "description": "Share of assessed fields described or mapped. 0 is the minimum (no coverage) and 100 is the maximum (full coverage) under the stated coverage calculation."
                 },
                 "mappingConfidence": {
                     "type": "integer",
                     "minimum": 0,
-                    "maximum": 100
+                    "maximum": 100,
+                    "description": "Estimated confidence in the assessed mappings. 0 is the minimum (least confidence) and 100 is the maximum (greatest confidence) on the stated scale. Document how confidence was estimated in the report."
                 },
                 "semanticCompleteness": {
                     "type": "integer",
                     "minimum": 0,
-                    "maximum": 100
+                    "maximum": 100,
+                    "description": "How fully the annotations supply the information needed to use the payload, such as measurement units. 0 is the minimum (none of the assessed information is supplied) and 100 is the maximum (all of it is supplied)."
                 },
                 "consistency": {
                     "type": "integer",
                     "minimum": 0,
-                    "maximum": 100
+                    "maximum": 100,
+                    "description": "Agreement among the assessed descriptions and sources. 0 is the minimum (least agreement) and 100 is the maximum (full agreement) under the stated criteria."
                 },
                 "traceability": {
                     "type": "integer",
                     "minimum": 0,
-                    "maximum": 100
+                    "maximum": 100,
+                    "description": "Availability of supporting evidence or provenance for the assessed mappings. 0 is the minimum (none of the mappings can be traced) and 100 is the maximum (all of them can be traced)."
                 },
                 "structuralValidity": {
                     "type": "string",
@@ -1649,7 +1655,8 @@
                 }
             },
             "required": [],
-            "additionalProperties": false
+            "additionalProperties": false,
+            "description": "Higher scores indicate more of the measured property. Omit an unmeasured score. Treat an absent score as unknown and preserve a measured zero."
         },
         "PayloadSemanticDocument": {
             "type": "object",
